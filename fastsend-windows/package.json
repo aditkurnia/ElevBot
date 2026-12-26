@@ -3,6 +3,7 @@
   "version": "1.7.0",
   "description": "ElevBot Dynamic Island Productivity Hub for Windows & Linux by Semesta Project (LocalSend v2 compatible)",
   "author": "Semesta Project <support@semestaproject.local>",
+  "license": "Apache-2.0",
   "homepage": "https://github.com/aditkurnia/ElevBot",
   "repository": {
     "type": "git",

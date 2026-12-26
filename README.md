@@ -136,4 +136,5 @@ npm run build:linux
 ## Lisensi & Kredit
 
 Dikembangkan oleh **Semesta Project**.  
+Dilisensikan di bawah [Apache License 2.0](LICENSE).  
 Kompatibel dengan protokol terbuka **LocalSend v2**.
