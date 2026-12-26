@@ -144,9 +144,12 @@ async function checkForUpdate(currentVersion) {
   const latestVersion = tagName.replace(/^v/i, '');
   const assets = Array.isArray(release.assets) ? release.assets : [];
   const exeAsset = process.platform === 'linux'
-    ? (assets.find((a) => /^ElevBot-.*linux.*\.AppImage$/i.test(a.name || '')) ||
-       assets.find((a) => /\.AppImage$/i.test(a.name || '')) ||
-       assets.find((a) => /\.deb$/i.test(a.name || '')))
+    ? (process.env.APPIMAGE
+        ? (assets.find((a) => /^ElevBot-.*linux.*\.AppImage$/i.test(a.name || '')) ||
+           assets.find((a) => /\.AppImage$/i.test(a.name || '')))
+        : (assets.find((a) => /^ElevBot-.*linux.*\.deb$/i.test(a.name || '')) ||
+           assets.find((a) => /\.deb$/i.test(a.name || '')) ||
+           assets.find((a) => /\.AppImage$/i.test(a.name || ''))))
     : (assets.find((a) => /^ElevBot-.*windows.*\.exe$/i.test(a.name || '')) ||
        assets.find((a) => /\.exe$/i.test(a.name || '')));
 
@@ -245,11 +248,32 @@ function launchPortableSelfUpdate({ currentExePath, downloadedExePath, targetFil
   return targetExePath;
 }
 
+function launchLinuxDebUpdate({ downloadedDebPath, pid, restartBin }) {
+  const scriptPath = path.join(os.tmpdir(), 'elevbot-apply-deb.sh');
+  const bin = restartBin || 'elevbot';
+  const lines = [
+    '#!/bin/sh',
+    `OLD_PID=${Number(pid) || 0}`,
+    `DEB='${escapePsSingle(downloadedDebPath)}'`,
+    `BIN='${escapePsSingle(bin)}'`,
+    'i=0',
+    'while [ "$OLD_PID" -gt 0 ] && kill -0 "$OLD_PID" 2>/dev/null && [ $i -lt 30 ]; do sleep 0.3; i=$((i+1)); done',
+    'pkexec dpkg -i "$DEB" || true',
+    'rm -f "$DEB" "$0"',
+    'nohup "$BIN" >/dev/null 2>&1 &'
+  ];
+  fs.writeFileSync(scriptPath, lines.join('\n') + '\n', { mode: 0o755 });
+  const child = spawn('sh', [scriptPath], { detached: true, stdio: 'ignore' });
+  child.unref();
+}
+
 async function downloadUpdateAsset(asset, currentVersion, onProgress) {
   if (!asset || !asset.downloadUrl) {
     throw new Error('Asset update tidak ditemukan di release');
   }
-  const ext = process.platform === 'linux' ? '.AppImage' : '.exe';
+  const ext = process.platform === 'linux'
+    ? (/\.deb$/i.test(asset.name || '') ? '.deb' : '.AppImage')
+    : '.exe';
   const destPath = path.join(os.tmpdir(), `ElevBot-update-${Date.now()}${ext}`);
   const result = await downloadFileWithProgress(
     asset.downloadUrl,
@@ -257,6 +281,7 @@ async function downloadUpdateAsset(asset, currentVersion, onProgress) {
     `ElevBot/${currentVersion}`,
     onProgress
   );
+  try { fs.chmodSync(destPath, 0o644); } catch (_) {}
   const stat = fs.statSync(destPath);
   if (!stat.size || stat.size < 1024 * 1024) {
     try { fs.unlinkSync(destPath); } catch (_) {}
@@ -269,5 +294,6 @@ module.exports = {
   GITHUB_REPO,
   checkForUpdate,
   downloadUpdateAsset,
-  launchPortableSelfUpdate
+  launchPortableSelfUpdate,
+  launchLinuxDebUpdate
 };

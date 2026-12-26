@@ -9,7 +9,8 @@ const {
   GITHUB_REPO,
   checkForUpdate,
   downloadUpdateAsset,
-  launchPortableSelfUpdate
+  launchPortableSelfUpdate,
+  launchLinuxDebUpdate
 } = require('./updater');
 const {
   getConvertTargets,
@@ -942,22 +943,26 @@ function registerIpc() {
         await shell.openExternal(info.releaseUrl);
         return { ok: false, error: 'Mode dev: membuka halaman rilis GitHub' };
       }
-      if (process.platform === 'linux' && !process.env.APPIMAGE) {
-        await shell.openExternal(info.releaseUrl);
-        return { ok: false, error: 'Versi .deb: membuka halaman rilis GitHub' };
-      }
       isInstallingUpdate = true;
       forwardEvent('update-progress', { stage: 'downloading', percent: 0, version: info.latestVersion });
       const dl = await downloadUpdateAsset(info.asset, app.getVersion(), (prog) => {
         forwardEvent('update-progress', { stage: 'downloading', percent: prog.percent, received: prog.received, total: prog.total, version: info.latestVersion });
       });
       forwardEvent('update-progress', { stage: 'applying', percent: 100, version: info.latestVersion });
-      launchPortableSelfUpdate({
-        currentExePath: getPortableExePath(),
-        downloadedExePath: dl.destPath,
-        targetFileName: info.asset.name,
-        pid: process.pid
-      });
+      if (process.platform === 'linux' && !process.env.APPIMAGE && /\.deb$/i.test(info.asset.name || '')) {
+        launchLinuxDebUpdate({
+          downloadedDebPath: dl.destPath,
+          pid: process.pid,
+          restartBin: process.execPath
+        });
+      } else {
+        launchPortableSelfUpdate({
+          currentExePath: getPortableExePath(),
+          downloadedExePath: dl.destPath,
+          targetFileName: info.asset.name,
+          pid: process.pid
+        });
+      }
       setTimeout(() => {
         app.quit();
       }, 450);
@@ -983,6 +988,15 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
+  app.on('second-instance', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      positionTopCenter(mainWindow);
+      mainWindow.show();
+      mainWindow.setAlwaysOnTop(true, 'screen-saver', 1);
+      mainWindow.focus();
+      forwardEvent('trigger-greeting', { reason: 'relaunch' });
+    }
+  });
   app.whenReady().then(async () => {
     loadSettings();
     await initProtocol();
