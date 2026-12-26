@@ -106,10 +106,25 @@ function startClipboardWatcher() {
 }
 
 function getPortableExePath() {
+  if (process.platform === 'linux') {
+    return process.env.APPIMAGE || process.execPath;
+  }
   return process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
 }
 
+function getLinuxAutostartPath() {
+  const xdgConfig = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
+  return path.join(xdgConfig, 'autostart', 'elevbot.desktop');
+}
+
 function isAutoStartRegistered() {
+  if (process.platform === 'linux') {
+    try {
+      return fs.existsSync(getLinuxAutostartPath());
+    } catch (_) {
+      return false;
+    }
+  }
   if (process.platform !== 'win32') return false;
   try {
     const out = execFileSync('reg', ['query', RUN_REG_KEY, '/v', RUN_VALUE_NAME], {
@@ -124,6 +139,30 @@ function isAutoStartRegistered() {
 }
 
 function setWindowsAutoStart(enable) {
+  if (process.platform === 'linux') {
+    const desktopPath = getLinuxAutostartPath();
+    try {
+      if (enable) {
+        const execPath = getPortableExePath();
+        const quoted = execPath.includes(' ') ? `"${execPath}"` : execPath;
+        const desktopEntry = [
+          '[Desktop Entry]',
+          'Type=Application',
+          'Name=ElevBot',
+          'Comment=ElevBot Dynamic Island Productivity Hub (Semesta Project)',
+          `Exec=${quoted}`,
+          'Terminal=false',
+          'X-GNOME-Autostart-enabled=true',
+          'Categories=Utility;'
+        ].join('\n');
+        fs.mkdirSync(path.dirname(desktopPath), { recursive: true });
+        fs.writeFileSync(desktopPath, desktopEntry + '\n', 'utf8');
+      } else if (fs.existsSync(desktopPath)) {
+        fs.unlinkSync(desktopPath);
+      }
+    } catch (_) {}
+    return;
+  }
   if (process.platform !== 'win32') return;
   // Clean up any stale entries written by older portable builds
   for (const stale of ['electron.app.Electron', 'FastSend']) {
@@ -200,6 +239,8 @@ function loadSettings() {
       setWindowsAutoStart(true);
     }
     settings.autoStart = isAutoStartRegistered();
+  } else if (process.platform === 'linux') {
+    settings.autoStart = isAutoStartRegistered();
   }
 }
 
@@ -220,6 +261,10 @@ function getWindowDimensions() {
 
 function applyScaledShape(rect) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (process.platform !== 'win32') {
+    if (rect) lastLogicalShape = rect;
+    return;
+  }
   if (!rect) {
     mainWindow.setShape([]);
     return;
@@ -392,6 +437,9 @@ function createWindow() {
 
   mainWindow.setMenu(null);
   mainWindow.setAlwaysOnTop(true, 'screen-saver', 1);
+  if (process.platform === 'linux') {
+    try { mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch (_) {}
+  }
   mainWindow.webContents.setZoomFactor(scale);
   positionTopCenter(mainWindow);
 
@@ -869,6 +917,10 @@ function registerIpc() {
         await shell.openExternal(info.releaseUrl);
         return { ok: false, error: 'Mode dev: membuka halaman rilis GitHub' };
       }
+      if (process.platform === 'linux' && !process.env.APPIMAGE) {
+        await shell.openExternal(info.releaseUrl);
+        return { ok: false, error: 'Versi .deb: membuka halaman rilis GitHub' };
+      }
       isInstallingUpdate = true;
       forwardEvent('update-progress', { stage: 'downloading', percent: 0, version: info.latestVersion });
       const dl = await downloadUpdateAsset(info.asset, app.getVersion(), (prog) => {
@@ -896,6 +948,10 @@ function registerIpc() {
     await shell.openExternal(`https://github.com/${GITHUB_REPO}`);
     return { ok: true };
   });
+}
+
+if (process.platform === 'linux') {
+  app.commandLine.appendSwitch('enable-transparent-visuals');
 }
 
 const gotLock = app.requestSingleInstanceLock();

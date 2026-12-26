@@ -12,6 +12,13 @@ const DOC_EXTS = new Set(['.txt', '.md', '.html', '.htm', '.json', '.csv', '.log
 
 function findBinary(name) {
   return new Promise((resolve) => {
+    if (process.platform === 'linux') {
+      const localBin = path.join(process.env.HOME || '', '.local', 'bin', name);
+      if (localBin && fs.existsSync(localBin)) {
+        resolve(localBin);
+        return;
+      }
+    }
     const cmd = process.platform === 'win32' ? 'where' : 'which';
     execFile(cmd, [name], { windowsHide: true }, (err, stdout) => {
       if (!err && stdout) {
@@ -560,6 +567,31 @@ async function downloadMedia(rawUrl, format, outputDir, onProgress) {
 
 function detectNowPlayingMedia() {
   return new Promise((resolve) => {
+    if (process.platform === 'linux') {
+      execFile(
+        'playerctl',
+        ['metadata', '--format', '{{title}}|||{{artist}}|||{{playerName}}|||{{status}}'],
+        { timeout: 3000 },
+        (err, stdout) => {
+          if (err || !stdout) {
+            resolve(null);
+            return;
+          }
+          const parts = String(stdout).trim().split('|||');
+          if (parts[0]) {
+            resolve({
+              title: parts[0],
+              artist: parts[1] || '',
+              app: parts[2] || 'Linux Media',
+              status: parts[3] || 'Playing'
+            });
+            return;
+          }
+          resolve(null);
+        }
+      );
+      return;
+    }
     if (process.platform !== 'win32') {
       resolve(null);
       return;
@@ -620,6 +652,27 @@ function detectNowPlayingMedia() {
 
 function installYtDlpViaWinget(onProgress) {
   return new Promise((resolve, reject) => {
+    if (process.platform === 'linux') {
+      const localDir = path.join(process.env.HOME || '', '.local', 'bin');
+      const target = path.join(localDir, 'yt-dlp');
+      try { fs.mkdirSync(localDir, { recursive: true }); } catch (_) {}
+      if (onProgress) onProgress({ percent: 30, status: 'Mengunduh yt-dlp untuk Linux...' });
+      const proc = spawn(
+        'sh',
+        ['-c', `curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o "${target}" && chmod 0755 "${target}"`],
+        {}
+      );
+      proc.on('error', reject);
+      proc.on('close', (code) => {
+        if (code === 0 && fs.existsSync(target)) {
+          if (onProgress) onProgress({ percent: 100, status: 'yt-dlp terpasang di ~/.local/bin!' });
+          resolve(true);
+        } else {
+          reject(new Error(`Instalasi Linux gagal (kode ${code})`));
+        }
+      });
+      return;
+    }
     if (onProgress) onProgress({ percent: 25, status: 'Memasang yt-dlp via WinGet...' });
     const proc = spawn(
       'winget',
@@ -648,6 +701,13 @@ async function getToolCapabilities() {
 
 function sendMediaControl(action) {
   return new Promise((resolve) => {
+    if (process.platform === 'linux') {
+      const map = { playpause: 'play-pause', next: 'next', prev: 'previous' };
+      const cmd = map[action];
+      if (!cmd) { resolve(false); return; }
+      execFile('playerctl', [cmd], { timeout: 3000 }, (err) => resolve(!err));
+      return;
+    }
     if (process.platform !== 'win32') { resolve(false); return; }
     const methodMap = {
       playpause: 'TryTogglePlayPauseAsync',

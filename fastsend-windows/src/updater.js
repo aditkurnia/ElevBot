@@ -143,9 +143,12 @@ async function checkForUpdate(currentVersion) {
   const tagName = String(release.tag_name || '').trim();
   const latestVersion = tagName.replace(/^v/i, '');
   const assets = Array.isArray(release.assets) ? release.assets : [];
-  const exeAsset =
-    assets.find((a) => /^ElevBot-.*windows.*\.exe$/i.test(a.name || '')) ||
-    assets.find((a) => /\.exe$/i.test(a.name || ''));
+  const exeAsset = process.platform === 'linux'
+    ? (assets.find((a) => /^ElevBot-.*linux.*\.AppImage$/i.test(a.name || '')) ||
+       assets.find((a) => /\.AppImage$/i.test(a.name || '')) ||
+       assets.find((a) => /\.deb$/i.test(a.name || '')))
+    : (assets.find((a) => /^ElevBot-.*windows.*\.exe$/i.test(a.name || '')) ||
+       assets.find((a) => /\.exe$/i.test(a.name || '')));
 
   const available = Boolean(latestVersion && isNewerVersion(latestVersion, currentVersion) && exeAsset && exeAsset.browser_download_url);
 
@@ -172,6 +175,29 @@ function escapePsSingle(str) {
 }
 
 function launchPortableSelfUpdate({ currentExePath, downloadedExePath, targetFileName, pid }) {
+  if (process.platform === 'linux') {
+    const targetDir = path.dirname(currentExePath);
+    const safeName = targetFileName && /\.AppImage$/i.test(targetFileName) ? path.basename(targetFileName) : path.basename(currentExePath);
+    const targetPath = path.join(targetDir, safeName);
+    const scriptPath = path.join(os.tmpdir(), 'elevbot-apply-update.sh');
+    const lines = [
+      '#!/bin/sh',
+      `OLD_PID=${Number(pid) || 0}`,
+      `SRC='${escapePsSingle(downloadedExePath)}'`,
+      `OLD_BIN='${escapePsSingle(currentExePath)}'`,
+      `NEW_BIN='${escapePsSingle(targetPath)}'`,
+      'i=0',
+      'while [ "$OLD_PID" -gt 0 ] && kill -0 "$OLD_PID" 2>/dev/null && [ $i -lt 30 ]; do sleep 0.3; i=$((i+1)); done',
+      'cp -f "$SRC" "$NEW_BIN" && chmod +x "$NEW_BIN"',
+      'if [ "$OLD_BIN" != "$NEW_BIN" ] && [ -f "$OLD_BIN" ]; then rm -f "$OLD_BIN"; fi',
+      'rm -f "$SRC" "$0"',
+      'nohup "$NEW_BIN" >/dev/null 2>&1 &'
+    ];
+    fs.writeFileSync(scriptPath, lines.join('\n') + '\n', { mode: 0o755 });
+    const child = spawn('sh', [scriptPath], { detached: true, stdio: 'ignore' });
+    child.unref();
+    return targetPath;
+  }
   const targetDir = path.dirname(currentExePath);
   const safeName = targetFileName && /\.exe$/i.test(targetFileName) ? path.basename(targetFileName) : path.basename(currentExePath);
   const targetExePath = path.join(targetDir, safeName);
@@ -221,9 +247,10 @@ function launchPortableSelfUpdate({ currentExePath, downloadedExePath, targetFil
 
 async function downloadUpdateAsset(asset, currentVersion, onProgress) {
   if (!asset || !asset.downloadUrl) {
-    throw new Error('Asset update Windows tidak ditemukan di release');
+    throw new Error('Asset update tidak ditemukan di release');
   }
-  const destPath = path.join(os.tmpdir(), `ElevBot-update-${Date.now()}.exe`);
+  const ext = process.platform === 'linux' ? '.AppImage' : '.exe';
+  const destPath = path.join(os.tmpdir(), `ElevBot-update-${Date.now()}${ext}`);
   const result = await downloadFileWithProgress(
     asset.downloadUrl,
     destPath,

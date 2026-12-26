@@ -1,11 +1,14 @@
 {
-  "name": "elevbot-windows",
-  "version": "1.6.0",
-  "description": "ElevBot Dynamic Island Productivity Hub for Windows by Semesta Project (LocalSend v2 compatible)",
+  "name": "elevbot",
+  "version": "1.7.0",
+  "description": "ElevBot Dynamic Island Productivity Hub for Windows & Linux by Semesta Project (LocalSend v2 compatible)",
+  "author": "Semesta Project <support@semestaproject.local>",
+  "homepage": "https://github.com/aditkurnia/ElevBot",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "build:exe": "electron-builder --win portable"
+    "build:exe": "electron-builder --win portable",
+    "build:linux": "electron-builder --linux deb AppImage"
   },
   "build": {
     "appId": "com.semestaproject.elevbot",
@@ -15,7 +18,8 @@
     },
     "files": [
       "src/**/*",
-      "package.json"
+      "package.json",
+      "build/icon.png"
     ],
     "win": {
       "target": [
@@ -29,7 +33,50 @@
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "ElevBot-1.6.0-windows-x64.exe"
+      "artifactName": "ElevBot-1.7.0-windows-x64.exe"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Utility",
+      "synopsis": "Dynamic Island Productivity Hub & LocalSend v2 Client",
+      "description": "ElevBot Dynamic Island Productivity Hub for Kali Linux and Ubuntu by Semesta Project.",
+      "maintainer": "Semesta Project <support@semestaproject.local>",
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "deb": {
+      "artifactName": "ElevBot-1.7.0-linux-amd64.deb",
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ],
+      "recommends": [
+        "ffmpeg",
+        "playerctl",
+        "yt-dlp"
+      ]
+    },
+    "appImage": {
+      "artifactName": "ElevBot-1.7.0-linux-x86_64.AppImage"
     }
   },
   "dependencies": {},
