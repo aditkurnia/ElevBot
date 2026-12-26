@@ -1,5 +1,5 @@
 const { app, BrowserWindow, ipcMain, screen, dialog, shell, clipboard, desktopCapturer, powerMonitor, Tray, Menu, nativeImage } = require('electron');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -56,6 +56,7 @@ let latestUpdateInfo = null;
 let isInstallingUpdate = false;
 let cursorTrackTimer = null;
 let clipboardWatchTimer = null;
+let linuxUnlockProc = null;
 let clipboardHistory = [];
 let lastObservedClipboard = '';
 
@@ -643,6 +644,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('fastsend:get-state', async () => ({
+    platform: process.platform,
     deviceInfo: protocol.getDeviceInfo(false),
     peers: protocol.getPeers(),
     downloadDir: protocol.downloadDir,
@@ -1000,6 +1002,39 @@ if (!gotLock) {
     powerMonitor.on('resume', () => triggerWakeGreeting('resume'));
     powerMonitor.on('unlock-screen', () => triggerWakeGreeting('unlock'));
 
+    if (process.platform === 'linux') {
+      try {
+        linuxUnlockProc = spawn(
+          'dbus-monitor',
+          [
+            '--session',
+            "type='signal',interface='org.xfce.ScreenSaver',member='ActiveChanged'",
+            "type='signal',interface='org.gnome.ScreenSaver',member='ActiveChanged'",
+            "type='signal',interface='org.freedesktop.ScreenSaver',member='ActiveChanged'"
+          ],
+          { stdio: ['ignore', 'pipe', 'ignore'] }
+        );
+        let sawSignal = false;
+        let buffer = '';
+        linuxUnlockProc.stdout.on('data', (chunk) => {
+          buffer += chunk.toString('utf8');
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            if (line.includes('ActiveChanged')) {
+              sawSignal = true;
+            } else if (sawSignal && line.includes('boolean false')) {
+              sawSignal = false;
+              triggerWakeGreeting('linux-unlock');
+            } else if (sawSignal && line.includes('boolean true')) {
+              sawSignal = false;
+            }
+          }
+        });
+        linuxUnlockProc.on('error', () => { linuxUnlockProc = null; });
+      } catch (_) {}
+    }
+
     const runAutoUpdateCheck = async () => {
       if (settings.autoUpdateEnabled === false) return;
       try {
@@ -1018,6 +1053,10 @@ if (!gotLock) {
     if (cursorTrackTimer) clearInterval(cursorTrackTimer);
     if (clipboardWatchTimer) clearInterval(clipboardWatchTimer);
     if (updateCheckTimer) clearInterval(updateCheckTimer);
+    if (linuxUnlockProc) {
+      try { linuxUnlockProc.kill(); } catch (_) {}
+      linuxUnlockProc = null;
+    }
     if (protocol) await protocol.stop();
   });
 

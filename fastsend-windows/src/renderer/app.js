@@ -210,6 +210,7 @@ let shapeTimer = null;
 let isPointerInside = false;
 let isDraggingFile = false;
 let isGhostPassThrough = false;
+let hostPlatform = 'win32';
 let lastDraggedShelfPath = null;
 
 // Tools state
@@ -450,7 +451,7 @@ function playWakeGreeting(force = false) {
   robotEyes.classList.add('closed');
   applyCompactFace();
 
-  const pillH = Math.max(24, Math.min(52, Math.round(Number(settings.pillHeight) || 34)));
+  const pillH = Math.max(20, Math.min(52, Math.round(Number(settings.pillHeight) || 34)));
   window.fastsend.setWindowShape({ x: 56, y: 2, width: 348, height: pillH + 86 });
 
   const dialog = pickGreetingDialog();
@@ -587,7 +588,7 @@ function startRobotEyesLoop() {
 function updateWindowShapeForState(stateName) {
   clearTimeout(shapeTimer);
   if (stateName === 'collapsed' && isGreetingActive) {
-    const pillH = Math.max(24, Math.min(52, Math.round(Number(settings.pillHeight) || 34)));
+    const pillH = Math.max(20, Math.min(52, Math.round(Number(settings.pillHeight) || 34)));
     window.fastsend.setWindowShape({ x: 56, y: 2, width: 348, height: pillH + 86 });
     return;
   }
@@ -863,8 +864,9 @@ function showResult(title, detail, isError = false, showFolderBtn = false) {
   }, isError ? 4500 : 3800);
 }
 
-// Ghost pass-through (Shift + hover)
+// Ghost pass-through (Shift + hover) — disabled on Linux since pill sits inside top taskbar
 function enterGhostPassThrough() {
+  if (hostPlatform === 'linux') return;
   if (isGhostPassThrough) return;
   isGhostPassThrough = true;
   clearTimeout(collapseTimer);
@@ -1723,7 +1725,7 @@ window.fastsend.onEvent('update-status', (info) => {
     isGreetingActive = false;
     greetingTitle.textContent = `Update ElevBot v${info.latestVersion} tersedia`;
     greetingSub.textContent = 'Buka Pengaturan untuk update otomatis.';
-    const pillH = Math.max(24, Math.min(52, Math.round(Number(settings.pillHeight) || 34)));
+    const pillH = Math.max(20, Math.min(52, Math.round(Number(settings.pillHeight) || 34)));
     window.fastsend.setWindowShape({ x: 56, y: 2, width: 348, height: pillH + 86 });
     greetingBubble.setAttribute('aria-hidden', 'false');
     greetingBubble.classList.add('visible');
@@ -1798,6 +1800,7 @@ initBatteryMonitor();
 updateTimerUi();
 
 window.fastsend.getState().then((state) => {
+  if (state.platform) hostPlatform = state.platform;
   peers = state.peers || [];
   shelfFiles = state.shelf || [];
   clipboardItems = state.clipboardHistory || [];
