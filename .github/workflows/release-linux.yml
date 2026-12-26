@@ -34,8 +34,6 @@ jobs:
 
       - name: Build .deb (Kali Linux & Ubuntu) and .AppImage
         working-directory: fastsend-windows
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run build:linux
 
       - name: List built artifacts

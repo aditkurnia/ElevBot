@@ -4,11 +4,15 @@
   "description": "ElevBot Dynamic Island Productivity Hub for Windows & Linux by Semesta Project (LocalSend v2 compatible)",
   "author": "Semesta Project <support@semestaproject.local>",
   "homepage": "https://github.com/aditkurnia/ElevBot",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aditkurnia/ElevBot.git"
+  },
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "build:exe": "electron-builder --win portable",
-    "build:linux": "electron-builder --linux deb AppImage"
+    "build:exe": "electron-builder --win portable --publish never",
+    "build:linux": "electron-builder --linux deb AppImage --publish never"
   },
   "build": {
     "appId": "com.semestaproject.elevbot",
