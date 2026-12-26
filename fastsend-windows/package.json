@@ -1,0 +1,40 @@
+{
+  "name": "elevbot-windows",
+  "version": "1.6.0",
+  "description": "ElevBot Dynamic Island Productivity Hub for Windows by Semesta Project (LocalSend v2 compatible)",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:exe": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.semestaproject.elevbot",
+    "productName": "ElevBot",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "ElevBot-1.6.0-windows-x64.exe"
+    }
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  }
+}

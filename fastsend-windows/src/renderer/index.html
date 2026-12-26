@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title></title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="sensor" class="sensor" aria-hidden="true"></div>
+
+  <main class="stage">
+    <section
+      id="island"
+      class="island state-collapsed"
+      role="region"
+      aria-label="ElevBot Dynamic Island"
+      tabindex="0"
+    >
+      <!-- PERIMETER BORDER PROGRESS RING (STARTS TOP-CENTER CLOCKWISE, CRISP 1.1PX) -->
+      <svg class="island-edge-ring" id="islandEdgeRing" viewBox="0 0 112 34" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="dlRingGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#059669" />
+            <stop offset="100%" stop-color="#10b981" />
+          </linearGradient>
+        </defs>
+        <path class="edge-ring-track" id="edgeRingTrack" d="M 56 1 H 95 A 16 16 0 0 1 95 33 H 17 A 16 16 0 0 1 17 1 H 56 Z" />
+        <path class="edge-ring-fill" id="edgeRingFill" d="M 56 1 H 95 A 16 16 0 0 1 95 33 H 17 A 16 16 0 0 1 17 1 H 56 Z" pathLength="100" />
+      </svg>
+
+      <!-- COMPACT PILL: CLEAN CLOCK <-> ROBOT EYES <-> SMOOTH CONVEYOR DOWNLOAD -->
+      <div class="view view-collapsed" id="viewCollapsed">
+        <div class="compact-face-slot" id="compactFaceSlot">
+          <div class="face face-clock active" id="faceClock">
+            <time class="clock-time" id="clockTime">00:00</time>
+          </div>
+          <div class="face face-eyes" id="faceEyes" aria-hidden="true">
+            <div class="robot-eyes" id="robotEyes">
+              <span class="eye eye-left"></span>
+              <span class="eye eye-right"></span>
+            </div>
+            <svg class="dl-conveyor" id="dlConveyor" viewBox="0 0 28 24" aria-hidden="true">
+              <path class="conv-chev conv-chev-1" d="M6.5 9.5 L14 15.5 L21.5 9.5" />
+              <path class="conv-chev conv-chev-2" d="M6.5 9.5 L14 15.5 L21.5 9.5" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOOLS HUB (HOVER WITH EMPTY CURSOR) -->
+      <div class="view view-tools" id="viewTools" aria-hidden="true">
+        <header class="island-header">
+          <div class="brand-row">
+            <span class="brand-name">ElevBot</span>
+            <time class="header-clock" id="headerClock">00:00</time>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="icon-btn" id="btnRefresh" aria-label="Cari ulang perangkat di Wi-Fi" title="Cari ulang perangkat">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
+            </button>
+            <button type="button" class="icon-btn" id="btnDownloads" aria-label="Buka folder unduhan ElevBot" title="Buka folder unduhan">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+              </svg>
+            </button>
+            <button type="button" class="icon-btn" id="btnSettings" aria-label="Pengaturan ElevBot" title="Pengaturan">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="tools-grid">
+          <button type="button" class="tool-tile" id="toolDownload" aria-label="Unduh Media" title="Unduh Media (Video &amp; MP3)">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </span>
+          </button>
+
+          <button type="button" class="tool-tile" id="toolConvert" aria-label="Konversi File Offline" title="Konversi Offline (PDF, MP4, MP3)">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 3 21 3 21 8" />
+                <line x1="4" y1="20" x2="21" y2="3" />
+                <polyline points="21 16 21 21 16 21" />
+                <line x1="15" y1="15" x2="21" y2="21" />
+                <line x1="4" y1="4" x2="9" y2="9" />
+              </svg>
+            </span>
+          </button>
+
+          <button type="button" class="tool-tile" id="toolShelf" aria-label="Rak File Sementara" title="Rak File (0 file tersimpan)">
+            <span class="tool-icon" id="toolShelfIcon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+                <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+              </svg>
+            </span>
+            <span class="tool-badge" id="toolShelfBadge" hidden>0</span>
+          </button>
+
+          <button type="button" class="tool-tile" id="toolSend" aria-label="Kirim File" title="Kirim File (Cari perangkat)">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </span>
+            <span class="tool-badge" id="toolPeerBadge" hidden>0</span>
+          </button>
+
+          <button type="button" class="tool-tile" id="toolClipboard" aria-label="Riwayat Clipboard" title="Clipboard History &amp; Kirim ke HP">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+              </svg>
+            </span>
+          </button>
+
+          <button type="button" class="tool-tile" id="toolNotes" aria-label="Catatan Cepat" title="Catatan Cepat (Offline)">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="13" y2="17" />
+              </svg>
+            </span>
+          </button>
+
+          <button type="button" class="tool-tile" id="toolTimer" aria-label="Timer Fokus" title="Timer Fokus (25:00)">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="13" r="8" />
+                <path d="M12 9v4l2 2" />
+                <path d="M9 2h6" />
+              </svg>
+            </span>
+          </button>
+
+          <button type="button" class="tool-tile" id="toolCapture" aria-label="Screenshot dan Ambil Warna" title="Screenshot ke Rak &amp; Color Picker">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <!-- SLIM MINI MEDIA CONTROLLER (VISIBLE ONLY WHEN MEDIA IS ACTIVE) -->
+        <div class="mini-media-bar" id="miniMediaBar" hidden>
+          <span class="mm-title" id="mmTitle">Media aktif</span>
+          <div class="mm-controls">
+            <button type="button" class="mm-btn" id="btnMediaPrev" aria-label="Sebelumnya" title="Sebelumnya">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="2.5" height="16"/></svg>
+            </button>
+            <button type="button" class="mm-btn primary" id="btnMediaPlayPause" aria-label="Putar atau Jeda" title="Putar / Jeda">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 14 12 6 20 6 4"/><rect x="16" y="4" width="3" height="16"/></svg>
+            </button>
+            <button type="button" class="mm-btn" id="btnMediaNext" aria-label="Berikutnya" title="Berikutnya">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="17" y="4" width="2.5" height="16"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DRAG & DROP DUAL ZONE (SHOWN ONLY WHEN DRAGGING FILES) -->
+      <div class="view view-drop" id="viewDrop" aria-hidden="true">
+        <header class="island-header">
+          <div class="brand-row">
+            <span class="brand-name">Lepaskan File</span>
+          </div>
+          <button type="button" class="text-btn" id="btnCloseDrop">Kembali</button>
+        </header>
+
+        <div class="dual-drop-grid">
+          <button type="button" class="drop-box" id="dropSend" aria-label="Jatuhkan file untuk kirim ke perangkat lain">
+            <span class="drop-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </span>
+            <strong id="sendBoxTitle">Kirim ke Perangkat</strong>
+            <span id="sendBoxSub">Belum ada perangkat</span>
+          </button>
+
+          <button type="button" class="drop-box shelf-box" id="dropShelf" aria-label="Jatuhkan file untuk simpan sementara di grup rak">
+            <div class="shelf-empty-trigger" id="shelfEmptyTrigger">
+              <span class="drop-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+                  <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+                </svg>
+              </span>
+              <strong>Simpan Sementara</strong>
+              <span>Bisa banyak file</span>
+            </div>
+
+            <!-- ANDROID-STYLE 2x2 GROUPED FOLDER PREVIEW -->
+            <div class="shelf-folder-preview" id="shelfFolderPreview" hidden>
+              <div class="folder-mini-grid" id="folderMiniGrid"></div>
+              <div class="folder-meta">
+                <strong id="folderCountTitle">0 file</strong>
+                <span>Klik buka grup &middot; Drop lagi</span>
+              </div>
+            </div>
+          </button>
+        </div>
+
+        <div class="peer-strip" id="peerStrip" aria-live="polite"></div>
+      </div>
+
+      <!-- GROUPED SHELF VIEW (ANDROID APP FOLDER STYLE, UNLIMITED FILES) -->
+      <div class="view view-shelf" id="viewShelf" aria-hidden="true">
+        <header class="island-header">
+          <div class="brand-row">
+            <span class="brand-name" id="shelfViewTitle">Rak File (0)</span>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="mini-btn" id="btnShelfAdd">+ Tambah</button>
+            <button type="button" class="mini-btn accent" id="btnShelfSendAll">Kirim Semua</button>
+            <button type="button" class="mini-btn" id="btnShelfClear">Hapus</button>
+            <button type="button" class="text-btn" id="btnCloseShelf">Tutup</button>
+          </div>
+        </header>
+
+        <div class="shelf-group-grid" id="shelfGroupGrid"></div>
+        <p class="shelf-hint" id="shelfHint">Seret file keluar ke Windows atau ke aplikasi lain. Klik dua kali untuk membuka.</p>
+      </div>
+
+      <!-- OFFLINE FILE CONVERTER -->
+      <div class="view view-converter" id="viewConverter" aria-hidden="true">
+        <header class="island-header">
+          <span class="brand-name">Konversi File Offline</span>
+          <button type="button" class="text-btn" id="btnCloseConverter">Kembali</button>
+        </header>
+
+        <button type="button" class="conv-pick-box" id="btnConvPick">
+          <strong id="convFileName">Pilih atau jatuhkan file di sini</strong>
+          <span id="convFileSub">Video, musik, gambar, atau dokumen teks ke PDF/MP4/MP3</span>
+        </button>
+
+        <div class="conv-targets" id="convTargets"></div>
+
+        <div class="tool-status-bar" id="convStatusBar" hidden>
+          <span id="convStatusText">Memproses...</span>
+          <button type="button" class="mini-btn accent" id="btnConvOpen" hidden>Buka Lokasi</button>
+        </div>
+      </div>
+
+      <!-- VIDEO / MEDIA DOWNLOADER (IDM 8x + AUTO-DETECT PLAYING) -->
+      <div class="view view-downloader" id="viewDownloader" aria-hidden="true">
+        <header class="island-header">
+          <span class="brand-name">Unduh Media (IDM 8x)</span>
+          <button type="button" class="text-btn" id="btnCloseDownloader">Kembali</button>
+        </header>
+
+        <div class="now-playing-bar" id="nowPlayingBar" hidden>
+          <div class="np-copy">
+            <span class="np-kicker">Sedang diputar</span>
+            <strong id="npTitle">-</strong>
+          </div>
+          <button type="button" class="mini-btn accent" id="btnDownloadPlaying">Unduh Ini</button>
+        </div>
+
+        <div class="dl-input-row">
+          <input type="text" id="dlUrlInput" class="alias-input" placeholder="Tempel link video/file (https://...)" />
+          <button type="button" class="mini-btn" id="btnDlPaste">Tempel</button>
+        </div>
+
+        <div class="dl-options-row">
+          <div class="segmented" role="group" aria-label="Format unduhan">
+            <button type="button" class="seg-btn dl-fmt-btn active" data-fmt="mp4">MP4 Video</button>
+            <button type="button" class="seg-btn dl-fmt-btn" data-fmt="mp3">MP3 Audio</button>
+          </div>
+          <div class="dl-act-group">
+            <button type="button" class="mini-btn" id="btnDlCancel" hidden>Batal</button>
+            <button type="button" class="mini-btn accent" id="btnDlStart">Unduh</button>
+          </div>
+        </div>
+
+        <div class="dl-progress-track" id="dlProgressTrack" hidden>
+          <div class="dl-progress-fill" id="dlProgressFill"></div>
+        </div>
+
+        <div class="tool-status-bar" id="dlStatusBar">
+          <span id="dlStatusText">Multi-koneksi 8x aktif untuk file &amp; video streaming.</span>
+          <button type="button" class="mini-btn accent" id="btnInstallYtDlp" hidden>Pasang yt-dlp</button>
+          <button type="button" class="mini-btn accent" id="btnDlOpen" hidden>Buka Lokasi</button>
+        </div>
+      </div>
+
+      <!-- CLIPBOARD HISTORY + UNIVERSAL CLIPBOARD -->
+      <div class="view view-clipboard" id="viewClipboard" aria-hidden="true">
+        <header class="island-header">
+          <span class="brand-name">Clipboard &amp; Sync HP</span>
+          <div class="header-actions">
+            <button type="button" class="mini-btn" id="btnClipClear">Hapus</button>
+            <button type="button" class="text-btn" id="btnCloseClipboard">Kembali</button>
+          </div>
+        </header>
+        <div class="clip-list" id="clipList"></div>
+      </div>
+
+      <!-- CAPTURE: SCREENSHOT, SCREEN RECORDING & COLOR PICKER -->
+      <div class="view view-capture" id="viewCapture" aria-hidden="true">
+        <header class="island-header">
+          <span class="brand-name">Tangkap &amp; Rekam</span>
+          <button type="button" class="text-btn" id="btnCloseCapture">Kembali</button>
+        </header>
+        <div class="capture-grid capture-grid-3">
+          <button type="button" class="capture-card" id="btnTakeScreenshot">
+            <strong>Screenshot</strong>
+            <span>Masuk Rak File</span>
+          </button>
+          <button type="button" class="capture-card rec-card" id="btnToggleRecord">
+            <strong id="recCardTitle">Rekam Layar</strong>
+            <span id="recCardSub">WebM 30fps</span>
+          </button>
+          <button type="button" class="capture-card" id="btnPickColor">
+            <strong>Color Picker</strong>
+            <span>Ambil #HEX</span>
+          </button>
+        </div>
+        <div class="tool-status-bar" id="captureStatusBar" hidden>
+          <div class="capture-swatch-row">
+            <span class="color-swatch" id="colorSwatch" hidden></span>
+            <span id="captureStatusText">Siap</span>
+          </div>
+          <button type="button" class="mini-btn accent" id="btnCaptureOpenShelf" hidden>Buka Rak</button>
+        </div>
+      </div>
+
+      <!-- QUICK NOTE -->
+      <div class="view view-notes" id="viewNotes" aria-hidden="true">
+        <header class="island-header">
+          <span class="brand-name">Catatan Cepat</span>
+          <div class="header-actions">
+            <button type="button" class="mini-btn" id="btnNoteCopy">Salin</button>
+            <button type="button" class="mini-btn" id="btnNoteClear">Hapus</button>
+            <button type="button" class="text-btn" id="btnCloseNotes">Kembali</button>
+          </div>
+        </header>
+        <textarea id="noteTextarea" class="note-area" placeholder="Tulis catatan singkat di sini (tersimpan otomatis offline)..."></textarea>
+      </div>
+
+      <!-- FOCUS TIMER -->
+      <div class="view view-timer" id="viewTimer" aria-hidden="true">
+        <header class="island-header">
+          <span class="brand-name">Timer Fokus</span>
+          <button type="button" class="text-btn" id="btnCloseTimer">Kembali</button>
+        </header>
+        <div class="timer-center">
+          <div class="timer-display" id="timerDisplay">25:00</div>
+          <div class="timer-presets">
+            <button type="button" class="mini-btn timer-preset" data-min="5">5m</button>
+            <button type="button" class="mini-btn timer-preset" data-min="15">15m</button>
+            <button type="button" class="mini-btn timer-preset" data-min="25">25m</button>
+            <button type="button" class="mini-btn timer-preset" data-min="45">45m</button>
+          </div>
+          <div class="timer-actions">
+            <button type="button" class="btn btn-accept" id="btnTimerToggle">Mulai</button>
+            <button type="button" class="btn btn-subtle" id="btnTimerReset">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS VIEW -->
+      <div class="view view-settings" id="viewSettings" aria-hidden="true">
+        <header class="island-header">
+          <span class="brand-name">Pengaturan ElevBot</span>
+          <button type="button" class="text-btn" id="btnCloseSettings">Selesai</button>
+        </header>
+
+        <div class="settings-body">
+          <label class="setting-row toggle-row" for="chkAutoStart">
+            <span class="setting-copy">
+              <strong>Jalankan otomatis saat Windows nyala</strong>
+              <span>Langsung aktif di latar belakang saat login</span>
+            </span>
+            <input type="checkbox" id="chkAutoStart" class="toggle-input" />
+          </label>
+
+          <div class="setting-row">
+            <span class="setting-copy">
+              <strong>Tampilan Pil Atas</strong>
+              <span>Auto: mata robot + jam tiap ganti menit</span>
+            </span>
+            <div class="segmented" role="group" aria-label="Mode tampilan pil">
+              <button type="button" class="seg-btn" data-mode="auto">Auto</button>
+              <button type="button" class="seg-btn" data-mode="clock">Jam</button>
+              <button type="button" class="seg-btn" data-mode="eyes">Mata</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-copy">
+              <strong>Munculkan Jam (Mode Auto)</strong>
+              <span>Interval pergantian ke jam digital</span>
+            </span>
+            <div class="segmented" role="group" aria-label="Interval jam">
+              <button type="button" class="seg-btn interval-btn" data-interval="1m">+1m</button>
+              <button type="button" class="seg-btn interval-btn" data-interval="5m">+5m</button>
+              <button type="button" class="seg-btn interval-btn" data-interval="10s">10d</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-copy">
+              <strong>Mata Ngantuk (Jam Tidur)</strong>
+              <span>Mata menyipit pelan saat jam tidur</span>
+            </span>
+            <div class="sleep-controls">
+              <input type="number" id="inputSleepStart" class="hour-input" min="0" max="23" aria-label="Jam mulai tidur" title="Jam mulai tidur (0-23)" />
+              <span class="sleep-sep">-</span>
+              <input type="number" id="inputSleepEnd" class="hour-input" min="0" max="23" aria-label="Jam bangun" title="Jam bangun (0-23)" />
+              <input type="checkbox" id="chkSleepEnabled" class="toggle-input" aria-label="Aktifkan mode ngantuk" />
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-copy">
+              <strong>Ukuran Island</strong>
+              <span>Skala tampilan pil &amp; panel (75% - 130%)</span>
+            </span>
+            <div class="scale-controls">
+              <input type="range" id="inputUiScale" class="scale-slider" min="75" max="130" step="5" value="100" aria-label="Ukuran Island" />
+              <span class="scale-value" id="uiScaleValue">100%</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-copy">
+              <strong>Tinggi Pil</strong>
+              <span>Atur tinggi pil atas saat ringkas (24 - 52px)</span>
+            </span>
+            <div class="scale-controls">
+              <input type="range" id="inputPillHeight" class="scale-slider" min="24" max="52" step="2" value="34" aria-label="Tinggi Pil" />
+              <span class="scale-value" id="pillHeightValue">34px</span>
+            </div>
+          </div>
+
+          <label class="setting-row toggle-row" for="chkGreetingEnabled">
+            <span class="setting-copy">
+              <strong>Sapaan Saat Buka Laptop</strong>
+              <span>Mata merem lalu menyapa saat Windows nyala / bangun</span>
+            </span>
+            <input type="checkbox" id="chkGreetingEnabled" class="toggle-input" />
+          </label>
+
+          <div class="setting-row alias-row">
+            <label class="sr-only" for="inputNickname">Nama Panggilan</label>
+            <input type="text" id="inputNickname" class="alias-input" placeholder="Panggilan (mis. Tuan)" maxlength="24" />
+            <button type="button" class="mini-btn accent" id="btnSaveNickname">Simpan</button>
+            <button type="button" class="mini-btn" id="btnTestGreeting">Tes</button>
+          </div>
+
+          <label class="setting-row toggle-row" for="chkIdleMoodsEnabled">
+            <span class="setting-copy">
+              <strong>Ekspresi Random Saat Idle</strong>
+              <span>Bosen, nyantai, lesu, marah, kaget, wink, penasaran</span>
+            </span>
+            <input type="checkbox" id="chkIdleMoodsEnabled" class="toggle-input" />
+          </label>
+
+          <div class="setting-row alias-row">
+            <label class="sr-only" for="inputAlias">Nama Perangkat</label>
+            <input type="text" id="inputAlias" class="alias-input" placeholder="Nama PC di jaringan" maxlength="40" />
+            <button type="button" class="mini-btn accent" id="btnSaveAlias">Simpan</button>
+          </div>
+
+          <label class="setting-row toggle-row" for="chkAutoUpdate">
+            <span class="setting-copy">
+              <strong>Update Otomatis dari GitHub</strong>
+              <span id="updateStatusText">Cek rilis terbaru dari aditkurnia/ElevBot</span>
+            </span>
+            <input type="checkbox" id="chkAutoUpdate" class="toggle-input" />
+          </label>
+
+          <div class="setting-row alias-row">
+            <span class="setting-copy">
+              <strong>Pembaruan Aplikasi</strong>
+              <span id="updateDetailText">Terpasang: v1.6.0</span>
+            </span>
+            <button type="button" class="mini-btn" id="btnCheckUpdate">Cek Update</button>
+            <button type="button" class="mini-btn accent" id="btnInstallUpdate" hidden>Update</button>
+          </div>
+
+          <div class="setting-row credit-row">
+            <span class="credit-text">ElevBot v1.6.0 &middot; Semesta Project</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEVICE PICKER WHEN >1 PEER -->
+      <div class="view view-picker" id="viewPicker" aria-hidden="true">
+        <header class="island-header">
+          <span class="brand-name">Pilih Perangkat Tujuan</span>
+          <button type="button" class="text-btn" id="btnCancelPick">Batal</button>
+        </header>
+        <p class="picker-summary" id="pickerSummary"></p>
+        <div class="picker-list" id="pickerList"></div>
+      </div>
+
+      <!-- INCOMING REQUEST CONFIRMATION -->
+      <div class="view view-incoming" id="viewIncoming" aria-hidden="true">
+        <div class="incoming-meta">
+          <span class="incoming-kicker" id="incomingSender">Perangkat</span>
+          <strong class="incoming-file" id="incomingFile">file.jpg</strong>
+          <span class="incoming-size" id="incomingSize">0 KB</span>
+        </div>
+        <div class="incoming-actions">
+          <button type="button" class="btn btn-decline" id="btnDecline">Tolak</button>
+          <button type="button" class="btn btn-accept" id="btnAccept">Terima</button>
+        </div>
+      </div>
+
+      <!-- TRANSFER PROGRESS WITH SENDING ROBOT EYES -->
+      <div class="view view-progress" id="viewProgress" aria-hidden="true">
+        <div class="progress-top">
+          <div class="mini-eyes sending" id="progressEyes" aria-hidden="true">
+            <span class="eye"></span>
+            <span class="eye"></span>
+          </div>
+          <div class="progress-copy">
+            <strong id="progressTitle">Mengirim...</strong>
+            <span id="progressDetail">Menunggu konfirmasi</span>
+          </div>
+          <span class="progress-pct" id="progressPct">0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-footer">
+          <span class="progress-speed" id="progressSpeed"></span>
+          <button type="button" class="text-btn danger" id="btnCancelTransfer">Batalkan</button>
+        </div>
+      </div>
+
+      <!-- RESULT / ERROR FEEDBACK WITH HAPPY / SAD ROBOT EYES -->
+      <div class="view view-result" id="viewResult" aria-hidden="true">
+        <div class="result-left">
+          <div class="mini-eyes happy" id="resultEyes" aria-hidden="true">
+            <span class="eye"></span>
+            <span class="eye"></span>
+          </div>
+          <div class="result-copy">
+            <strong id="resultTitle">Selesai</strong>
+            <span id="resultDetail">File berhasil dikirim</span>
+          </div>
+        </div>
+        <div class="result-actions">
+          <button type="button" class="btn btn-subtle" id="btnResultFolder" hidden>Buka Folder</button>
+          <button type="button" class="btn btn-subtle" id="btnResultClose">Tutup</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- OPSI 1: SPEECH BUBBLE GREETING DIALOG BAR BELOW PILL -->
+    <div id="greetingBubble" class="greeting-bubble" role="status" aria-live="polite" aria-hidden="true">
+      <span class="greeting-pointer" aria-hidden="true"></span>
+      <div class="greeting-copy">
+        <strong class="greeting-title" id="greetingTitle">Halo Tuan, Selamat Pagi</strong>
+        <span class="greeting-sub" id="greetingSub">Mau apa hari ini?</span>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

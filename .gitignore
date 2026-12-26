@@ -1,0 +1,20 @@
+# Dependencies & build outputs
+node_modules/
+fastsend-windows/node_modules/
+fastsend-windows/dist/
+fastsend-android/.gradle/
+fastsend-android/build/
+fastsend-android/app/build/
+fastsend-android/local.properties
+fastsend-android/*.iml
+fastsend-android/.idea/
+
+# Compiled binaries & preview videos (published via GitHub Releases)
+*.exe
+*.apk
+*.mp4
+
+# Local OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.log
