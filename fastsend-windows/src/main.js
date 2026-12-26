@@ -42,7 +42,8 @@ let settings = {
   sleepStartHour: 22,
   sleepEndHour: 6,
   uiScale: 100, // 75 - 130 (%)
-  pillHeight: 34, // 24 - 52 (px)
+  pillHeight: process.platform === 'linux' ? 26 : 34, // 20 - 52 (px)
+  dockInTopBar: true, // On Linux (Kali XFCE / Ubuntu GNOME), sit inside the top taskbar
   userNickname: 'Tuan',
   greetingEnabled: true,
   idleMoodsEnabled: true,
@@ -261,24 +262,22 @@ function getWindowDimensions() {
 
 function applyScaledShape(rect) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  if (process.platform !== 'win32') {
-    if (rect) lastLogicalShape = rect;
-    return;
-  }
   if (!rect) {
-    mainWindow.setShape([]);
+    try { mainWindow.setShape([]); } catch (_) {}
     return;
   }
   lastLogicalShape = rect;
   const scale = getScaleFactor();
-  mainWindow.setShape([
-    {
-      x: Math.max(0, Math.round(rect.x * scale)),
-      y: Math.max(0, Math.round(rect.y * scale)),
-      width: Math.max(1, Math.round(rect.width * scale)),
-      height: Math.max(1, Math.round(rect.height * scale))
-    }
-  ]);
+  try {
+    mainWindow.setShape([
+      {
+        x: Math.max(0, Math.round(rect.x * scale)),
+        y: Math.max(0, Math.round(rect.y * scale)),
+        width: Math.max(1, Math.round(rect.width * scale)),
+        height: Math.max(1, Math.round(rect.height * scale))
+      }
+    ]);
+  } catch (_) {}
 }
 
 function applyWindowScale() {
@@ -301,7 +300,11 @@ function saveSettings(partial) {
   }
   if (typeof partial.pillHeight !== 'undefined') {
     const h = Number(partial.pillHeight);
-    settings.pillHeight = Number.isFinite(h) ? Math.max(24, Math.min(52, Math.round(h))) : 34;
+    settings.pillHeight = Number.isFinite(h) ? Math.max(20, Math.min(52, Math.round(h))) : 34;
+  }
+  if (typeof partial.dockInTopBar === 'boolean') {
+    settings.dockInTopBar = partial.dockInTopBar;
+    if (mainWindow && !mainWindow.isDestroyed()) positionTopCenter(mainWindow);
   }
   if (typeof partial.userNickname === 'string') {
     settings.userNickname = partial.userNickname.trim().slice(0, 24) || 'Tuan';
@@ -397,15 +400,24 @@ function createDragFileIcon() {
 function positionTopCenter(win) {
   const display = screen.getPrimaryDisplay();
   const { x, y, width } = display.bounds;
+  const workArea = display.workArea || display.bounds;
   const { width: winWidth } = getWindowDimensions();
   const winX = Math.round(x + (width - winWidth) / 2);
-  const winY = y + 6;
+  let winY = y + 6;
+  if (process.platform === 'linux') {
+    if (settings.dockInTopBar !== false) {
+      // Sit directly inside the Kali XFCE / Ubuntu GNOME top taskbar (y = 0)
+      winY = y;
+    } else {
+      winY = Math.max(y + 6, workArea.y + 4);
+    }
+  }
   win.setPosition(winX, winY, false);
 }
 
 function createWindow() {
   const { width: winW, height: winH, scale } = getWindowDimensions();
-  mainWindow = new BrowserWindow({
+  const winOptions = {
     width: winW,
     height: winH,
     minWidth: winW,
@@ -433,7 +445,12 @@ function createWindow() {
       sandbox: false,
       zoomFactor: scale
     }
-  });
+  };
+  if (process.platform === 'linux') {
+    // Allow window to sit at y = 0 inside the top panel on XFCE (Kali) & GNOME (Ubuntu)
+    winOptions.type = 'dock';
+  }
+  mainWindow = new BrowserWindow(winOptions);
 
   mainWindow.setMenu(null);
   mainWindow.setAlwaysOnTop(true, 'screen-saver', 1);
@@ -456,6 +473,12 @@ function createWindow() {
       applyWindowScale();
       mainWindow.showInactive();
       mainWindow.setAlwaysOnTop(true, 'screen-saver', 1);
+      if (process.platform === 'linux') {
+        positionTopCenter(mainWindow);
+        setTimeout(() => {
+          if (mainWindow && !mainWindow.isDestroyed()) positionTopCenter(mainWindow);
+        }, 150);
+      }
       if (settings.greetingEnabled !== false) {
         setTimeout(() => {
           lastGreetingTriggerAt = Date.now();

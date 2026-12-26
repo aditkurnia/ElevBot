@@ -445,13 +445,21 @@
           <div class="setting-row">
             <span class="setting-copy">
               <strong>Tinggi Pil</strong>
-              <span>Atur tinggi pil atas saat ringkas (24 - 52px)</span>
+              <span>Atur tinggi pil atas saat ringkas (20 - 52px)</span>
             </span>
             <div class="scale-controls">
-              <input type="range" id="inputPillHeight" class="scale-slider" min="24" max="52" step="2" value="34" aria-label="Tinggi Pil" />
+              <input type="range" id="inputPillHeight" class="scale-slider" min="20" max="52" step="2" value="34" aria-label="Tinggi Pil" />
               <span class="scale-value" id="pillHeightValue">34px</span>
             </div>
           </div>
+
+          <label class="setting-row toggle-row" for="chkDockInTopBar">
+            <span class="setting-copy">
+              <strong>Sematan di Dalam Taskbar Atas (Linux)</strong>
+              <span>Posisikan pil tepat di dalam panel atas Kali / Ubuntu</span>
+            </span>
+            <input type="checkbox" id="chkDockInTopBar" class="toggle-input" />
+          </label>
 
           <label class="setting-row toggle-row" for="chkGreetingEnabled">
             <span class="setting-copy">
@@ -493,14 +501,14 @@
           <div class="setting-row alias-row">
             <span class="setting-copy">
               <strong>Pembaruan Aplikasi</strong>
-              <span id="updateDetailText">Terpasang: v1.7.0</span>
+              <span id="updateDetailText">Terpasang: v1.7.1</span>
             </span>
             <button type="button" class="mini-btn" id="btnCheckUpdate">Cek Update</button>
             <button type="button" class="mini-btn accent" id="btnInstallUpdate" hidden>Update</button>
           </div>
 
           <div class="setting-row credit-row">
-            <span class="credit-text">ElevBot v1.7.0 &middot; Semesta Project</span>
+            <span class="credit-text">ElevBot v1.7.1 &middot; Semesta Project</span>
           </div>
         </div>
       </div>

@@ -118,6 +118,7 @@ const inputUiScale = document.getElementById('inputUiScale');
 const uiScaleValue = document.getElementById('uiScaleValue');
 const inputPillHeight = document.getElementById('inputPillHeight');
 const pillHeightValue = document.getElementById('pillHeightValue');
+const chkDockInTopBar = document.getElementById('chkDockInTopBar');
 const chkGreetingEnabled = document.getElementById('chkGreetingEnabled');
 const inputNickname = document.getElementById('inputNickname');
 const btnSaveNickname = document.getElementById('btnSaveNickname');
@@ -172,6 +173,7 @@ let settings = {
   sleepEndHour: 6,
   uiScale: 100,
   pillHeight: 34,
+  dockInTopBar: true,
   userNickname: 'Tuan',
   greetingEnabled: true,
   idleMoodsEnabled: true,
@@ -748,7 +750,7 @@ async function addFilesToShelf(filePaths) {
 }
 
 function applyPillHeight(heightPx) {
-  const h = Math.max(24, Math.min(52, Math.round(Number(heightPx) || 34)));
+  const h = Math.max(20, Math.min(52, Math.round(Number(heightPx) || 34)));
   const r = h / 2;
   document.documentElement.style.setProperty('--pill-h', `${h}px`);
   document.documentElement.style.setProperty('--pill-r', `${r}px`);
@@ -780,6 +782,7 @@ function renderSettingsUi() {
   inputPillHeight.value = String(pillH);
   pillHeightValue.textContent = `${pillH}px`;
   applyPillHeight(pillH);
+  chkDockInTopBar.checked = settings.dockInTopBar !== false;
   chkGreetingEnabled.checked = settings.greetingEnabled !== false;
   inputNickname.value = settings.userNickname || 'Tuan';
   chkIdleMoodsEnabled.checked = settings.idleMoodsEnabled !== false;
@@ -936,6 +939,9 @@ window.addEventListener('mousemove', (e) => {
 });
 window.addEventListener('keyup', (e) => {
   if (e.key === 'Shift' && isGhostPassThrough) exitGhostPassThrough();
+});
+window.addEventListener('blur', () => {
+  if (isGhostPassThrough && !isPointerInside) exitGhostPassThrough();
 });
 
 // Drag detection switches straight to dual drop mode (unless inside converter/shelf)
@@ -1471,13 +1477,18 @@ inputUiScale.addEventListener('change', async () => {
 });
 
 inputPillHeight.addEventListener('input', () => {
-  const h = Math.max(24, Math.min(52, parseInt(inputPillHeight.value, 10) || 34));
+  const h = Math.max(20, Math.min(52, parseInt(inputPillHeight.value, 10) || 34));
   pillHeightValue.textContent = `${h}px`;
   applyPillHeight(h);
 });
 inputPillHeight.addEventListener('change', async () => {
-  const pillHeight = Math.max(24, Math.min(52, parseInt(inputPillHeight.value, 10) || 34));
+  const pillHeight = Math.max(20, Math.min(52, parseInt(inputPillHeight.value, 10) || 34));
   settings = await window.fastsend.updateSettings({ pillHeight });
+  renderSettingsUi();
+});
+
+chkDockInTopBar.addEventListener('change', async () => {
+  settings = await window.fastsend.updateSettings({ dockInTopBar: chkDockInTopBar.checked });
   renderSettingsUi();
 });
 
@@ -1606,7 +1617,7 @@ window.addEventListener('keydown', (e) => {
 window.fastsend.onEvent('peers-updated', (updated) => { peers = updated || []; renderPeers(); });
 window.fastsend.onEvent('settings-updated', (updated) => { if (updated) { settings = updated; renderSettingsUi(); } });
 window.fastsend.onEvent('cursor-pos', ({ nx, ny, dist, inside }) => {
-  if (isGhostPassThrough && dist > 105) exitGhostPassThrough();
+  if (isGhostPassThrough && (inside === false || dist > 90)) exitGhostPassThrough();
 
   // Global cursor watchdog: recovers whenever native modals (EyeDropper, File Dialog, Screenshot) swallow mouseleave
   if (typeof inside === 'boolean') {
