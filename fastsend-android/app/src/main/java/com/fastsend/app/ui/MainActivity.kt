@@ -462,9 +462,14 @@ class MainActivity : AppCompatActivity(), FastSendEngine.Listener {
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 }
-                val removeBtn = makeSmallButton("Hapus") {
-                    FastSendService.untrustPeer(this@MainActivity, fp)
-                    renderTrustedList()
+                val removeBtn = makeButton("Hapus", "#1E212C", "#F5F6F8").apply {
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                    minHeight = dp(34)
+                    setPadding(dp(12), dp(6), dp(12), dp(6))
+                    setOnClickListener {
+                        FastSendService.untrustPeer(this@MainActivity, fp)
+                        renderTrustedList()
+                    }
                 }
                 row.addView(label)
                 row.addView(removeBtn)
