@@ -531,14 +531,24 @@
           <div class="setting-row alias-row">
             <span class="setting-copy">
               <strong>Pembaruan Aplikasi</strong>
-              <span id="updateDetailText">Terpasang: v1.8.0</span>
+              <span id="updateDetailText">Terpasang: v1.9.0</span>
             </span>
             <button type="button" class="mini-btn" id="btnCheckUpdate">Cek Update</button>
             <button type="button" class="mini-btn accent" id="btnInstallUpdate" hidden>Update</button>
           </div>
 
+          <div class="setting-row trusted-section">
+            <div class="trusted-head">
+              <span class="setting-copy">
+                <strong>Perangkat Tepercaya</strong>
+                <span>Terima file otomatis tanpa konfirmasi</span>
+              </span>
+            </div>
+            <div class="trusted-list" id="trustedPeersList"></div>
+          </div>
+
           <div class="setting-row credit-row">
-            <span class="credit-text">ElevBot v1.8.0 &middot; Semesta Project</span>
+            <span class="credit-text">ElevBot v1.9.0 &middot; Semesta Project</span>
           </div>
         </div>
       </div>
@@ -562,6 +572,7 @@
         </div>
         <div class="incoming-actions">
           <button type="button" class="btn btn-decline" id="btnDecline">Tolak</button>
+          <button type="button" class="btn btn-subtle" id="btnAcceptTrust" title="Terima &amp; percayakan perangkat ini">Percayai</button>
           <button type="button" class="btn btn-accept" id="btnAccept">Terima</button>
         </div>
       </div>

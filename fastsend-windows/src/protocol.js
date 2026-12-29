@@ -874,6 +874,7 @@ class FastSendProtocol extends EventEmitter {
         peerAlias: peer.alias,
         fileCount: validFiles.length,
         firstName: validFiles[0].fileName,
+        sentPaths: validFiles.map((f) => f.path),
         totalBytes,
         sentBytes: totalBytes,
         percent: 100

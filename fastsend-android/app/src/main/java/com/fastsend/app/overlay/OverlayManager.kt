@@ -50,6 +50,7 @@ class OverlayManager(private val context: Context) {
         request: IncomingTransferRequest,
         onAccept: () -> Unit,
         onDecline: () -> Unit,
+        onTrustAndAccept: () -> Unit = onAccept,
         onAttachFailed: () -> Unit = {}
     ) {
         if (!canDrawOverlays()) {
@@ -75,11 +76,19 @@ class OverlayManager(private val context: Context) {
                 doneRow?.visibility = View.GONE
 
                 val declineBtn = actionRow?.findViewWithTag<Button>("btn_decline")
+                val trustBtn = actionRow?.findViewWithTag<Button>("btn_trust")
                 val acceptBtn = actionRow?.findViewWithTag<Button>("btn_accept")
 
                 declineBtn?.setOnClickListener {
                     onDecline()
                     dismiss()
+                }
+                trustBtn?.setOnClickListener {
+                    actionRow?.visibility = View.GONE
+                    progressRow?.visibility = View.VISIBLE
+                    progressBar?.progress = 0
+                    progressText?.text = "Menyiapkan (Tepercaya)..."
+                    onTrustAndAccept()
                 }
                 acceptBtn?.setOnClickListener {
                     actionRow?.visibility = View.GONE
@@ -273,12 +282,18 @@ class OverlayManager(private val context: Context) {
         }
 
         val decline = makeActionButton("Tolak", Color.parseColor("#26EF4444"), Color.parseColor("#FCA5A5"), "btn_decline")
+        val trust = makeActionButton("Percayai", Color.parseColor("#1E212C"), Color.parseColor("#F5F6F8"), "btn_trust")
         val accept = makeActionButton("Terima", Color.parseColor("#10B981"), Color.parseColor("#041D15"), "btn_accept")
-        val spacer = View(context).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(10), 1)
+        val spacer1 = View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(8), 1)
+        }
+        val spacer2 = View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(8), 1)
         }
         actions.addView(decline)
-        actions.addView(spacer)
+        actions.addView(spacer1)
+        actions.addView(trust)
+        actions.addView(spacer2)
         actions.addView(accept)
         actionRow = actions
 

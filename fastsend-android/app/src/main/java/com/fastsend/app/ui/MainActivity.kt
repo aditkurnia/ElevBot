@@ -432,6 +432,49 @@ class MainActivity : AppCompatActivity(), FastSendEngine.Listener {
         aliasCard.addView(aliasRow, marginTop(dp(10)))
         root.addView(aliasCard, marginTop(dp(14)))
 
+        // Trusted Devices Card
+        val trustedCard = makeSectionCard()
+        trustedCard.addView(makeSectionTitle("Perangkat Tepercaya"))
+        val trustedContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(6), 0, 0)
+        }
+        fun renderTrustedList() {
+            trustedContainer.removeAllViews()
+            val list = FastSendService.getTrustedPeers(this@MainActivity)
+            if (list.isEmpty()) {
+                trustedContainer.addView(TextView(this@MainActivity).apply {
+                    text = "Belum ada perangkat tepercaya. Ketuk \"Percayai\" saat ada file masuk."
+                    setTextColor(Color.parseColor("#9AA1AE"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                })
+                return
+            }
+            for ((fp, alias) in list) {
+                val row = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(4), 0, dp(4))
+                }
+                val label = TextView(this@MainActivity).apply {
+                    text = alias
+                    setTextColor(Color.parseColor("#F5F6F8"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                val removeBtn = makeSmallButton("Hapus") {
+                    FastSendService.untrustPeer(this@MainActivity, fp)
+                    renderTrustedList()
+                }
+                row.addView(label)
+                row.addView(removeBtn)
+                trustedContainer.addView(row)
+            }
+        }
+        renderTrustedList()
+        trustedCard.addView(trustedContainer)
+        root.addView(trustedCard, marginTop(dp(14)))
+
         // About & Credit Card
         val creditCard = makeSectionCard()
         creditCard.addView(makeSectionTitle("Tentang Aplikasi"))

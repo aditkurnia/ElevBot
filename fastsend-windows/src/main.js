@@ -221,6 +221,50 @@ function saveTodos(items) {
   } catch (_) {}
 }
 
+function getTrustedPeersPath() {
+  return path.join(app.getPath('userData'), 'trusted-peers.json');
+}
+
+function loadTrustedPeers() {
+  try {
+    const raw = fs.readFileSync(getTrustedPeersPath(), 'utf8');
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr.filter((p) => p && p.fingerprint) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveTrustedPeers(list) {
+  try {
+    fs.mkdirSync(path.dirname(getTrustedPeersPath()), { recursive: true });
+    fs.writeFileSync(getTrustedPeersPath(), JSON.stringify(list || [], null, 2), 'utf8');
+  } catch (_) {}
+}
+
+function isPeerTrusted(fingerprint) {
+  if (!fingerprint) return false;
+  return loadTrustedPeers().some((p) => p.fingerprint === fingerprint);
+}
+
+function addTrustedPeer(fingerprint, alias) {
+  if (!fingerprint) return loadTrustedPeers();
+  const list = loadTrustedPeers().filter((p) => p.fingerprint !== fingerprint);
+  list.unshift({
+    fingerprint: String(fingerprint),
+    alias: String(alias || 'Perangkat').slice(0, 60),
+    addedAt: Date.now()
+  });
+  saveTrustedPeers(list);
+  return list;
+}
+
+function removeTrustedPeer(fingerprint) {
+  const list = loadTrustedPeers().filter((p) => p.fingerprint !== fingerprint);
+  saveTrustedPeers(list);
+  return list;
+}
+
 function loadShelfItems() {
   try {
     const raw = fs.readFileSync(getShelfPath(), 'utf8');
@@ -618,6 +662,22 @@ async function initProtocol() {
   protocol.on('peers-updated', (peers) => forwardEvent('peers-updated', peers));
   protocol.on('send-state', (state) => forwardEvent('send-state', state));
   protocol.on('incoming-request', (req) => {
+    const senderFp = req.sender && req.sender.fingerprint;
+    if (senderFp && isPeerTrusted(senderFp)) {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (!mainWindow.isVisible()) mainWindow.showInactive();
+        mainWindow.setAlwaysOnTop(true, 'screen-saver', 1);
+      }
+      protocol.respondIncomingDecision(req.requestId, true);
+      forwardEvent('receive-progress', {
+        senderAlias: (req.sender && req.sender.alias) || 'Perangkat Tepercaya',
+        fileName: req.files && req.files[0] ? req.files[0].fileName : 'File',
+        receivedBytes: 0,
+        totalBytes: req.totalBytes || 0,
+        percent: 0
+      });
+      return;
+    }
     if (mainWindow && !mainWindow.isDestroyed()) {
       if (!mainWindow.isVisible()) mainWindow.showInactive();
       mainWindow.setAlwaysOnTop(true, 'screen-saver', 1);
@@ -675,6 +735,7 @@ function registerIpc() {
     clipboardHistory,
     quickNote: loadQuickNote(),
     todos: loadTodos(),
+    trustedPeers: loadTrustedPeers(),
     capabilities: await getToolCapabilities()
   }));
 
@@ -794,6 +855,18 @@ function registerIpc() {
   ipcMain.handle('fastsend:save-todos', (_, items) => {
     saveTodos(items);
     return { ok: true };
+  });
+
+  ipcMain.handle('fastsend:trust-peer', (_, { fingerprint, alias }) => {
+    const updated = addTrustedPeer(fingerprint, alias);
+    forwardEvent('trusted-peers-updated', updated);
+    return updated;
+  });
+
+  ipcMain.handle('fastsend:untrust-peer', (_, fingerprint) => {
+    const updated = removeTrustedPeer(fingerprint);
+    forwardEvent('trusted-peers-updated', updated);
+    return updated;
   });
 
   ipcMain.handle('fastsend:read-clipboard', () => {

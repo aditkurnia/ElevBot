@@ -110,6 +110,54 @@ class FastSendService : Service(), FastSendEngine.Listener {
                 .apply()
             engine?.announce()
         }
+
+        fun getTrustedPeers(context: Context): List<Pair<String, String>> {
+            val prefs = context.getSharedPreferences("fastsend_prefs", Context.MODE_PRIVATE)
+            val raw = prefs.getString("trusted_peers_json", "[]") ?: "[]"
+            val result = mutableListOf<Pair<String, String>>()
+            try {
+                val arr = org.json.JSONArray(raw)
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val fp = obj.optString("fingerprint")
+                    val alias = obj.optString("alias", "Perangkat")
+                    if (fp.isNotBlank()) result.add(fp to alias)
+                }
+            } catch (_: Exception) {
+            }
+            return result
+        }
+
+        fun isPeerTrusted(context: Context, fingerprint: String): Boolean {
+            if (fingerprint.isBlank()) return false
+            return getTrustedPeers(context).any { it.first == fingerprint }
+        }
+
+        fun trustPeer(context: Context, fingerprint: String, alias: String) {
+            if (fingerprint.isBlank()) return
+            val list = getTrustedPeers(context).filter { it.first != fingerprint }.toMutableList()
+            list.add(0, fingerprint to alias.ifBlank { "Perangkat" })
+            saveTrustedPeers(context, list)
+        }
+
+        fun untrustPeer(context: Context, fingerprint: String) {
+            val list = getTrustedPeers(context).filter { it.first != fingerprint }
+            saveTrustedPeers(context, list)
+        }
+
+        private fun saveTrustedPeers(context: Context, list: List<Pair<String, String>>) {
+            val arr = org.json.JSONArray()
+            for ((fp, alias) in list) {
+                arr.put(org.json.JSONObject().apply {
+                    put("fingerprint", fp)
+                    put("alias", alias)
+                })
+            }
+            context.getSharedPreferences("fastsend_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putString("trusted_peers_json", arr.toString())
+                .apply()
+        }
     }
 
     private lateinit var overlayManager: OverlayManager
@@ -255,6 +303,19 @@ class FastSendService : Service(), FastSendEngine.Listener {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onIncomingRequest(request: IncomingTransferRequest) {
+        if (isPeerTrusted(this, request.sender.fingerprint)) {
+            engine?.respondIncoming(request.requestId, true)
+            if (overlayManager.canDrawOverlays()) {
+                overlayManager.updateProgress(
+                    request.sender.alias,
+                    request.files.firstOrNull()?.fileName ?: "File masuk",
+                    0L,
+                    request.totalBytes
+                )
+            }
+            return
+        }
+
         wakeScreenForIncoming()
 
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -267,6 +328,11 @@ class FastSendService : Service(), FastSendEngine.Listener {
             overlayManager.showIncomingRequest(
                 request = request,
                 onAccept = {
+                    cancelIncomingNotification()
+                    engine?.respondIncoming(request.requestId, true)
+                },
+                onTrustAndAccept = {
+                    trustPeer(this, request.sender.fingerprint, request.sender.alias)
                     cancelIncomingNotification()
                     engine?.respondIncoming(request.requestId, true)
                 },
@@ -443,6 +509,7 @@ class FastSendService : Service(), FastSendEngine.Listener {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(EXTRA_REQUEST_ID, request.requestId)
             putExtra("sender_alias", request.sender.alias)
+            putExtra("sender_fingerprint", request.sender.fingerprint)
             putExtra("file_summary", summary)
             putExtra("total_bytes", request.totalBytes)
         }

@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('fastsend', {
   saveShelf: (items) => ipcRenderer.invoke('fastsend:save-shelf', items),
   saveQuickNote: (text) => ipcRenderer.invoke('fastsend:save-note', text),
   saveTodos: (items) => ipcRenderer.invoke('fastsend:save-todos', items),
+  trustPeer: (fingerprint, alias) => ipcRenderer.invoke('fastsend:trust-peer', { fingerprint, alias }),
+  untrustPeer: (fingerprint) => ipcRenderer.invoke('fastsend:untrust-peer', fingerprint),
   readClipboardText: () => ipcRenderer.invoke('fastsend:read-clipboard'),
   writeClipboardText: (text) => ipcRenderer.invoke('fastsend:write-clipboard', text),
   clearClipboardHistory: () => ipcRenderer.invoke('fastsend:clear-clipboard-history'),
@@ -56,7 +58,8 @@ contextBridge.exposeInMainWorld('fastsend', {
       'clipboard-received',
       'trigger-greeting',
       'update-status',
-      'update-progress'
+      'update-progress',
+      'trusted-peers-updated'
     ];
     if (!allowed.includes(channel)) return () => {};
     const listener = (_, payload) => handler(payload);

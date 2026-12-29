@@ -29,6 +29,8 @@ import com.fastsend.app.service.FastSendService
 class IncomingTransferActivity : AppCompatActivity(), FastSendEngine.Listener {
 
     private var requestId: String = ""
+    private var senderAlias: String = "Perangkat"
+    private var senderFingerprint: String = ""
     private lateinit var titleView: TextView
     private lateinit var subtitleView: TextView
     private lateinit var actionRow: LinearLayout
@@ -72,6 +74,7 @@ class IncomingTransferActivity : AppCompatActivity(), FastSendEngine.Listener {
     private fun bindFromIntent(intent: Intent?) {
         val reqId = intent?.getStringExtra(FastSendService.EXTRA_REQUEST_ID).orEmpty()
         val sender = intent?.getStringExtra("sender_alias") ?: "Perangkat"
+        val senderFp = intent?.getStringExtra("sender_fingerprint").orEmpty()
         val summary = intent?.getStringExtra("file_summary") ?: "File masuk"
         val totalBytes = intent?.getLongExtra("total_bytes", 0L) ?: 0L
 
@@ -80,6 +83,8 @@ class IncomingTransferActivity : AppCompatActivity(), FastSendEngine.Listener {
             return
         }
         requestId = reqId
+        senderAlias = sender
+        senderFingerprint = senderFp
         titleView.text = "$sender mengirim file"
         subtitleView.text = "$summary  (${formatByteSize(totalBytes)})"
         actionRow.visibility = View.VISIBLE
@@ -189,6 +194,18 @@ class IncomingTransferActivity : AppCompatActivity(), FastSendEngine.Listener {
                 finish()
             }
         }
+        val trustBtn = makeButton("Percayai", "#1E212C", "#F5F6F8").apply {
+            setOnClickListener {
+                if (senderFingerprint.isNotBlank()) {
+                    FastSendService.trustPeer(this@IncomingTransferActivity, senderFingerprint, senderAlias)
+                }
+                actionRow.visibility = View.GONE
+                progressRow.visibility = View.VISIBLE
+                progressBar.progress = 0
+                progressLabel.text = "Menyiapkan (Tepercaya)..."
+                FastSendService.respondFromUi(this@IncomingTransferActivity, requestId, true)
+            }
+        }
         val acceptBtn = makeButton("Terima", "#10B981", "#041D15").apply {
             setOnClickListener {
                 actionRow.visibility = View.GONE
@@ -199,7 +216,9 @@ class IncomingTransferActivity : AppCompatActivity(), FastSendEngine.Listener {
             }
         }
         actionRow.addView(declineBtn)
-        actionRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(10), 1) })
+        actionRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) })
+        actionRow.addView(trustBtn)
+        actionRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) })
         actionRow.addView(acceptBtn)
 
         progressRow = LinearLayout(this).apply {

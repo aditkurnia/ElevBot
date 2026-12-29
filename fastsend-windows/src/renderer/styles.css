@@ -1583,6 +1583,35 @@ textarea:focus-visible,
   user-select: text;
 }
 
+.trusted-section {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.trusted-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.trusted-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #0d0e12;
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+}
+
+.trusted-empty {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
 .credit-row {
   justify-content: center;
   padding: 6px 10px;

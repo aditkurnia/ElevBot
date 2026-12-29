@@ -156,6 +156,8 @@ const incomingFile = document.getElementById('incomingFile');
 const incomingSize = document.getElementById('incomingSize');
 const btnDecline = document.getElementById('btnDecline');
 const btnAccept = document.getElementById('btnAccept');
+const btnAcceptTrust = document.getElementById('btnAcceptTrust');
+const trustedPeersList = document.getElementById('trustedPeersList');
 const progressTitle = document.getElementById('progressTitle');
 const progressDetail = document.getElementById('progressDetail');
 const progressPct = document.getElementById('progressPct');
@@ -216,6 +218,8 @@ let cursorTrackingActive = false;
 let lastCursorToggle = Date.now();
 let pendingDropFiles = [];
 let currentIncomingRequestId = null;
+let currentIncomingSender = null;
+let trustedPeers = [];
 let collapseTimer = null;
 let collapseScheduled = false;
 let resultTimer = null;
@@ -1743,13 +1747,56 @@ greetingBubble.addEventListener('click', () => {
 
 // Transfer / Incoming / Result controls
 btnCancelPick.addEventListener('click', () => { pendingDropFiles = []; setState('drop'); });
+function renderTrustedPeers() {
+  if (!trustedPeersList) return;
+  trustedPeersList.innerHTML = '';
+  if (!trustedPeers || trustedPeers.length === 0) {
+    trustedPeersList.innerHTML = '<span class="trusted-empty">Belum ada perangkat tepercaya.</span>';
+    return;
+  }
+  for (const peer of trustedPeers) {
+    const row = document.createElement('div');
+    row.className = 'trusted-item';
+    const name = document.createElement('span');
+    name.textContent = peer.alias || 'Perangkat';
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'mini-btn';
+    rm.textContent = 'Hapus';
+    rm.addEventListener('click', async () => {
+      trustedPeers = await window.fastsend.untrustPeer(peer.fingerprint);
+      renderTrustedPeers();
+    });
+    row.appendChild(name);
+    row.appendChild(rm);
+    trustedPeersList.appendChild(row);
+  }
+}
+
 btnAccept.addEventListener('click', () => {
   if (!currentIncomingRequestId) return;
   window.fastsend.respondIncoming(currentIncomingRequestId, true);
   currentIncomingRequestId = null;
+  currentIncomingSender = null;
   btnCancelTransfer.hidden = true;
   progressTitle.textContent = 'Menerima file...';
   progressDetail.textContent = 'Menyiapkan penyimpanan';
+  progressPct.textContent = '0%';
+  progressFill.style.width = '0%';
+  setState('progress');
+});
+btnAcceptTrust.addEventListener('click', async () => {
+  if (!currentIncomingRequestId) return;
+  if (currentIncomingSender && currentIncomingSender.fingerprint) {
+    trustedPeers = await window.fastsend.trustPeer(currentIncomingSender.fingerprint, currentIncomingSender.alias);
+    renderTrustedPeers();
+  }
+  window.fastsend.respondIncoming(currentIncomingRequestId, true);
+  currentIncomingRequestId = null;
+  currentIncomingSender = null;
+  btnCancelTransfer.hidden = true;
+  progressTitle.textContent = 'Menerima (Tepercaya)...';
+  progressDetail.textContent = 'Perangkat disimpan agar otomatis diterima';
   progressPct.textContent = '0%';
   progressFill.style.width = '0%';
   setState('progress');
@@ -1758,6 +1805,7 @@ btnDecline.addEventListener('click', () => {
   if (!currentIncomingRequestId) return;
   window.fastsend.respondIncoming(currentIncomingRequestId, false);
   currentIncomingRequestId = null;
+  currentIncomingSender = null;
   setState(isPointerInside ? 'tools' : 'collapsed');
 });
 btnCancelTransfer.addEventListener('click', () => window.fastsend.cancelSend());
@@ -1838,17 +1886,25 @@ window.fastsend.onEvent('send-state', (state) => {
     progressSpeed.textContent = state.speedBps ? `${formatBytes(state.speedBps)}/s` : '';
     setState('progress');
   } else if (state.status === 'done') {
-    showResult(`Terkirim ke ${state.peerAlias}`, state.fileCount === 1 ? state.firstName : `${state.fileCount} file`, false, false);
+    if (Array.isArray(state.sentPaths) && state.sentPaths.length > 0) {
+      addFilesToShelf(state.sentPaths);
+    }
+    showResult(`Terkirim ke ${state.peerAlias}`, state.fileCount === 1 ? `${state.firstName} · Tersimpan di Rak` : `${state.fileCount} file · Tersimpan di Rak`, false, false);
   } else if (state.status === 'error') {
     showResult('Gagal mengirim', state.message || 'Transfer dibatalkan', true, false);
   }
 });
 window.fastsend.onEvent('incoming-request', (req) => {
   currentIncomingRequestId = req.requestId;
+  currentIncomingSender = req.sender || null;
   incomingSender.textContent = `${req.sender.alias || 'Perangkat'} ingin mengirim`;
   incomingFile.textContent = req.files.length === 1 ? req.files[0].fileName : `${req.files.length} file`;
   incomingSize.textContent = formatBytes(req.totalBytes);
   setState('incoming');
+});
+window.fastsend.onEvent('trusted-peers-updated', (list) => {
+  trustedPeers = Array.isArray(list) ? list : [];
+  renderTrustedPeers();
 });
 window.fastsend.onEvent('incoming-cancelled', () => {
   currentIncomingRequestId = null;
@@ -1967,9 +2023,11 @@ window.fastsend.getState().then((state) => {
   if (state.settings) settings = state.settings;
   if (typeof state.quickNote === 'string') noteTextarea.value = state.quickNote;
   if (Array.isArray(state.todos)) todoItems = state.todos;
+  if (Array.isArray(state.trustedPeers)) trustedPeers = state.trustedPeers;
   renderSettingsUi();
   renderPeers();
   renderShelf();
   renderTodos();
+  renderTrustedPeers();
   setState('collapsed');
 });
