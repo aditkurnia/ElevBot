@@ -200,6 +200,27 @@ function getQuickNotePath() {
   return path.join(app.getPath('userData'), 'quick-note.txt');
 }
 
+function getTodosPath() {
+  return path.join(app.getPath('userData'), 'todos.json');
+}
+
+function loadTodos() {
+  try {
+    const raw = fs.readFileSync(getTodosPath(), 'utf8');
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr.filter((t) => t && typeof t.text === 'string').slice(0, 100) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveTodos(items) {
+  try {
+    fs.mkdirSync(path.dirname(getTodosPath()), { recursive: true });
+    fs.writeFileSync(getTodosPath(), JSON.stringify(Array.isArray(items) ? items.slice(0, 100) : [], null, 2), 'utf8');
+  } catch (_) {}
+}
+
 function loadShelfItems() {
   try {
     const raw = fs.readFileSync(getShelfPath(), 'utf8');
@@ -653,6 +674,7 @@ function registerIpc() {
     shelf: loadShelfItems(),
     clipboardHistory,
     quickNote: loadQuickNote(),
+    todos: loadTodos(),
     capabilities: await getToolCapabilities()
   }));
 
@@ -766,6 +788,11 @@ function registerIpc() {
       fs.mkdirSync(path.dirname(getQuickNotePath()), { recursive: true });
       fs.writeFileSync(getQuickNotePath(), String(text || ''), 'utf8');
     } catch (_) {}
+    return { ok: true };
+  });
+
+  ipcMain.handle('fastsend:save-todos', (_, items) => {
+    saveTodos(items);
     return { ok: true };
   });
 

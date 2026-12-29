@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('fastsend', {
   inspectFiles: (filePaths) => ipcRenderer.invoke('fastsend:inspect-files', filePaths),
   saveShelf: (items) => ipcRenderer.invoke('fastsend:save-shelf', items),
   saveQuickNote: (text) => ipcRenderer.invoke('fastsend:save-note', text),
+  saveTodos: (items) => ipcRenderer.invoke('fastsend:save-todos', items),
   readClipboardText: () => ipcRenderer.invoke('fastsend:read-clipboard'),
   writeClipboardText: (text) => ipcRenderer.invoke('fastsend:write-clipboard', text),
   clearClipboardHistory: () => ipcRenderer.invoke('fastsend:clear-clipboard-history'),

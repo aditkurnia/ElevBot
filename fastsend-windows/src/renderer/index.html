@@ -128,18 +128,17 @@
             </span>
           </button>
 
-          <button type="button" class="tool-tile" id="toolNotes" aria-label="Catatan Cepat" title="Catatan Cepat (Offline)">
+          <button type="button" class="tool-tile" id="toolNotes" aria-label="To-Do dan Catatan" title="To-Do List &amp; Catatan Cepat">
             <span class="tool-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="8" y1="13" x2="16" y2="13" />
-                <line x1="8" y1="17" x2="13" y2="17" />
+                <polyline points="9 11 12 14 22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
               </svg>
             </span>
+            <span class="tool-badge" id="toolTodoBadge" hidden>0</span>
           </button>
 
-          <button type="button" class="tool-tile" id="toolTimer" aria-label="Timer Fokus" title="Timer Fokus (25:00)">
+          <button type="button" class="tool-tile" id="toolTimer" aria-label="Pomodoro Timer" title="Pomodoro (25:00)">
             <span class="tool-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="13" r="8" />
@@ -344,27 +343,57 @@
         </div>
       </div>
 
-      <!-- QUICK NOTE -->
+      <!-- TO-DO LIST & QUICK NOTE -->
       <div class="view view-notes" id="viewNotes" aria-hidden="true">
         <header class="island-header">
-          <span class="brand-name">Catatan Cepat</span>
+          <div class="segmented" role="tablist" aria-label="Tugas dan Catatan">
+            <button type="button" class="seg-btn active" id="tabTodo" role="tab" aria-selected="true">To-Do</button>
+            <button type="button" class="seg-btn" id="tabNote" role="tab" aria-selected="false">Catatan</button>
+          </div>
           <div class="header-actions">
-            <button type="button" class="mini-btn" id="btnNoteCopy">Salin</button>
-            <button type="button" class="mini-btn" id="btnNoteClear">Hapus</button>
+            <button type="button" class="mini-btn" id="btnTodoClearDone" title="Hapus tugas yang selesai">Bersihkan</button>
+            <button type="button" class="mini-btn" id="btnNoteCopy" hidden>Salin</button>
+            <button type="button" class="mini-btn" id="btnNoteClear" hidden>Hapus</button>
             <button type="button" class="text-btn" id="btnCloseNotes">Kembali</button>
           </div>
         </header>
-        <textarea id="noteTextarea" class="note-area" placeholder="Tulis catatan singkat di sini (tersimpan otomatis offline)..."></textarea>
+
+        <div class="todo-pane" id="todoPane">
+          <form class="todo-input-row" id="todoForm">
+            <input type="text" id="todoInput" class="alias-input" placeholder="Tambah tugas baru lalu tekan Enter..." maxlength="100" />
+            <button type="submit" class="mini-btn accent" id="btnTodoAdd">Tambah</button>
+          </form>
+          <div class="todo-list" id="todoList"></div>
+          <div class="todo-footer">
+            <span id="todoSummary">0 tugas tersisa</span>
+          </div>
+        </div>
+
+        <textarea id="noteTextarea" class="note-area" placeholder="Tulis catatan singkat di sini (tersimpan otomatis offline)..." hidden></textarea>
       </div>
 
-      <!-- FOCUS TIMER -->
+      <!-- POMODORO TIMER -->
       <div class="view view-timer" id="viewTimer" aria-hidden="true">
         <header class="island-header">
-          <span class="brand-name">Timer Fokus</span>
+          <div class="pomo-head">
+            <span class="brand-name">Pomodoro</span>
+            <span class="pomo-session-text" id="pomoSessionText">Sesi 1/4</span>
+          </div>
           <button type="button" class="text-btn" id="btnCloseTimer">Kembali</button>
         </header>
         <div class="timer-center">
+          <div class="segmented" role="group" aria-label="Mode Pomodoro">
+            <button type="button" class="seg-btn pomo-mode-btn active" data-pomo-mode="focus">Fokus</button>
+            <button type="button" class="seg-btn pomo-mode-btn" data-pomo-mode="short">Istirahat</button>
+            <button type="button" class="seg-btn pomo-mode-btn" data-pomo-mode="long">Panjang</button>
+          </div>
           <div class="timer-display" id="timerDisplay">25:00</div>
+          <div class="pomo-dots" id="pomoDots" aria-label="Progres siklus pomodoro">
+            <span class="pomo-dot"></span>
+            <span class="pomo-dot"></span>
+            <span class="pomo-dot"></span>
+            <span class="pomo-dot"></span>
+          </div>
           <div class="timer-presets">
             <button type="button" class="mini-btn timer-preset" data-min="5">5m</button>
             <button type="button" class="mini-btn timer-preset" data-min="15">15m</button>
@@ -373,6 +402,7 @@
           </div>
           <div class="timer-actions">
             <button type="button" class="btn btn-accept" id="btnTimerToggle">Mulai</button>
+            <button type="button" class="btn btn-subtle" id="btnTimerSkip">Lewati</button>
             <button type="button" class="btn btn-subtle" id="btnTimerReset">Reset</button>
           </div>
         </div>
@@ -501,14 +531,14 @@
           <div class="setting-row alias-row">
             <span class="setting-copy">
               <strong>Pembaruan Aplikasi</strong>
-              <span id="updateDetailText">Terpasang: v1.7.3</span>
+              <span id="updateDetailText">Terpasang: v1.8.0</span>
             </span>
             <button type="button" class="mini-btn" id="btnCheckUpdate">Cek Update</button>
             <button type="button" class="mini-btn accent" id="btnInstallUpdate" hidden>Update</button>
           </div>
 
           <div class="setting-row credit-row">
-            <span class="credit-text">ElevBot v1.7.3 &middot; Semesta Project</span>
+            <span class="credit-text">ElevBot v1.8.0 &middot; Semesta Project</span>
           </div>
         </div>
       </div>

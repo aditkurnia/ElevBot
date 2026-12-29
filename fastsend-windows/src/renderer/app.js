@@ -24,6 +24,7 @@ const toolTimer = document.getElementById('toolTimer');
 const toolCapture = document.getElementById('toolCapture');
 const toolShelfBadge = document.getElementById('toolShelfBadge');
 const toolPeerBadge = document.getElementById('toolPeerBadge');
+const toolTodoBadge = document.getElementById('toolTodoBadge');
 
 // Mini media controller
 const miniMediaBar = document.getElementById('miniMediaBar');
@@ -92,17 +93,29 @@ const dlStatusText = document.getElementById('dlStatusText');
 const btnInstallYtDlp = document.getElementById('btnInstallYtDlp');
 const btnDlOpen = document.getElementById('btnDlOpen');
 
-// Notes
+// To-Do & Notes
 const btnCloseNotes = document.getElementById('btnCloseNotes');
+const tabTodo = document.getElementById('tabTodo');
+const tabNote = document.getElementById('tabNote');
+const todoPane = document.getElementById('todoPane');
+const todoForm = document.getElementById('todoForm');
+const todoInput = document.getElementById('todoInput');
+const todoList = document.getElementById('todoList');
+const todoSummary = document.getElementById('todoSummary');
+const btnTodoClearDone = document.getElementById('btnTodoClearDone');
 const btnNoteCopy = document.getElementById('btnNoteCopy');
 const btnNoteClear = document.getElementById('btnNoteClear');
 const noteTextarea = document.getElementById('noteTextarea');
 
-// Timer
+// Pomodoro Timer
 const btnCloseTimer = document.getElementById('btnCloseTimer');
+const pomoSessionText = document.getElementById('pomoSessionText');
+const pomoModeButtons = Array.from(document.querySelectorAll('.pomo-mode-btn'));
+const pomoDots = Array.from(document.querySelectorAll('.pomo-dot'));
 const timerDisplay = document.getElementById('timerDisplay');
 const timerPresetButtons = Array.from(document.querySelectorAll('.timer-preset'));
 const btnTimerToggle = document.getElementById('btnTimerToggle');
+const btnTimerSkip = document.getElementById('btnTimerSkip');
 const btnTimerReset = document.getElementById('btnTimerReset');
 
 // Header / Settings
@@ -228,9 +241,14 @@ let recordSeconds = 0;
 let recordTickTimer = null;
 let noteSaveTimer = null;
 
-// Timer state
-let timerDurationSec = 25 * 60;
-let timerRemainingSec = 25 * 60;
+// To-Do & Pomodoro state
+let todoItems = [];
+let activeNotesTab = 'todo';
+const POMO_DURATIONS = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
+let pomoMode = 'focus';
+let pomoCompletedFocus = 0;
+let timerDurationSec = POMO_DURATIONS.focus;
+let timerRemainingSec = POMO_DURATIONS.focus;
 let timerRunning = false;
 let timerTickHandle = null;
 
@@ -262,8 +280,8 @@ const SHAPES = {
   capture: { x: 12, y: 2, width: 436, height: 218 },
   converter: { x: 12, y: 2, width: 436, height: 262 },
   downloader: { x: 12, y: 2, width: 436, height: 280 },
-  notes: { x: 12, y: 2, width: 436, height: 248 },
-  timer: { x: 12, y: 2, width: 436, height: 202 },
+  notes: { x: 12, y: 2, width: 436, height: 274 },
+  timer: { x: 12, y: 2, width: 436, height: 250 },
   settings: { x: 12, y: 2, width: 436, height: 310 },
   picker: { x: 12, y: 2, width: 436, height: 230 },
   incoming: { x: 12, y: 2, width: 436, height: 120 },
@@ -349,7 +367,7 @@ function applyCompactFace() {
   }
   island.classList.toggle('is-downloading', isDownloadingActive && !batteryFlashText && !isRecordingActive);
   island.classList.toggle('is-recording', isRecordingActive);
-  islandEdgeRing.classList.toggle('active', (isDownloadingActive && !isRecordingActive) || Boolean(batteryFlashText));
+  islandEdgeRing.classList.toggle('active', (isDownloadingActive && !isRecordingActive) || Boolean(batteryFlashText) || timerRunning);
   if (uiState === 'collapsed') {
     updateWindowShapeForState('collapsed');
   }
@@ -1010,7 +1028,7 @@ toolConvert.addEventListener('click', () => setState('converter'));
 toolShelf.addEventListener('click', () => { renderShelf(); setState('shelf'); });
 toolSend.addEventListener('click', () => setState('drop'));
 toolClipboard.addEventListener('click', () => { renderClipboardHistory(); setState('clipboard'); });
-toolNotes.addEventListener('click', () => setState('notes'));
+toolNotes.addEventListener('click', () => { renderTodos(); setNotesTab(activeNotesTab); setState('notes'); });
 toolTimer.addEventListener('click', () => setState('timer'));
 toolCapture.addEventListener('click', () => { captureStatusBar.hidden = true; setState('capture'); });
 
@@ -1373,7 +1391,100 @@ btnInstallYtDlp.addEventListener('click', async () => {
 
 btnDlOpen.addEventListener('click', () => window.fastsend.showInFolder(lastDlOutput));
 
-// Quick Notes actions
+// To-Do List & Quick Notes actions
+function setNotesTab(tab) {
+  activeNotesTab = tab === 'note' ? 'note' : 'todo';
+  const isTodo = activeNotesTab === 'todo';
+  tabTodo.classList.toggle('active', isTodo);
+  tabTodo.setAttribute('aria-selected', isTodo ? 'true' : 'false');
+  tabNote.classList.toggle('active', !isTodo);
+  tabNote.setAttribute('aria-selected', !isTodo ? 'true' : 'false');
+  todoPane.hidden = !isTodo;
+  btnTodoClearDone.hidden = !isTodo;
+  noteTextarea.hidden = isTodo;
+  btnNoteCopy.hidden = isTodo;
+  btnNoteClear.hidden = isTodo;
+}
+
+function persistTodos() {
+  window.fastsend.saveTodos(todoItems);
+}
+
+function renderTodos() {
+  const remaining = todoItems.filter((t) => !t.done).length;
+  toolTodoBadge.hidden = remaining === 0;
+  toolTodoBadge.textContent = String(remaining);
+  toolNotes.title = remaining > 0 ? `To-Do (${remaining} tersisa) & Catatan` : 'To-Do List & Catatan Cepat';
+  todoSummary.textContent = remaining === 0 ? (todoItems.length ? 'Semua tugas selesai!' : '0 tugas tersisa') : `${remaining} tugas tersisa`;
+
+  todoList.innerHTML = '';
+  if (todoItems.length === 0) {
+    todoList.innerHTML = '<div class="todo-empty">Belum ada tugas. Tambah di atas lalu tekan Enter.</div>';
+    return;
+  }
+
+  for (const item of todoItems) {
+    const row = document.createElement('div');
+    row.className = `todo-item${item.done ? ' done' : ''}`;
+
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.className = 'todo-check';
+    chk.checked = Boolean(item.done);
+    chk.setAttribute('aria-label', `Selesai: ${item.text}`);
+    chk.addEventListener('change', () => {
+      item.done = chk.checked;
+      persistTodos();
+      renderTodos();
+    });
+
+    const text = document.createElement('span');
+    text.className = 'todo-text';
+    text.textContent = item.text;
+    text.title = item.text;
+    text.addEventListener('click', () => {
+      item.done = !item.done;
+      persistTodos();
+      renderTodos();
+    });
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'todo-del';
+    del.textContent = '×';
+    del.setAttribute('aria-label', `Hapus ${item.text}`);
+    del.addEventListener('click', () => {
+      todoItems = todoItems.filter((t) => t.id !== item.id);
+      persistTodos();
+      renderTodos();
+    });
+
+    row.appendChild(chk);
+    row.appendChild(text);
+    row.appendChild(del);
+    todoList.appendChild(row);
+  }
+}
+
+tabTodo.addEventListener('click', () => setNotesTab('todo'));
+tabNote.addEventListener('click', () => setNotesTab('note'));
+
+todoForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const clean = todoInput.value.trim();
+  if (!clean) return;
+  todoItems.unshift({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text: clean, done: false });
+  todoInput.value = '';
+  persistTodos();
+  renderTodos();
+});
+
+btnTodoClearDone.addEventListener('click', () => {
+  todoItems = todoItems.filter((t) => !t.done);
+  persistTodos();
+  renderTodos();
+});
+
 noteTextarea.addEventListener('input', () => {
   clearTimeout(noteSaveTimer);
   noteSaveTimer = setTimeout(() => window.fastsend.saveQuickNote(noteTextarea.value), 350);
@@ -1388,12 +1499,57 @@ btnNoteClear.addEventListener('click', () => {
   window.fastsend.saveQuickNote('');
 });
 
-// Focus Timer actions
+// Pomodoro Timer actions
+function setPomoMode(mode, keepStopped = true) {
+  if (keepStopped) stopTimer();
+  pomoMode = POMO_DURATIONS[mode] ? mode : 'focus';
+  timerDurationSec = POMO_DURATIONS[pomoMode];
+  timerRemainingSec = timerDurationSec;
+  updateTimerUi();
+}
+
+function advancePomoPhase(completedNaturally = false) {
+  stopTimer();
+  if (pomoMode === 'focus') {
+    if (completedNaturally) pomoCompletedFocus += 1;
+    const isLongBreak = pomoCompletedFocus > 0 && pomoCompletedFocus % 4 === 0;
+    setPomoMode(isLongBreak ? 'long' : 'short', false);
+    if (completedNaturally) {
+      flashHappyEyes();
+      showResult(
+        isLongBreak ? 'Sesi fokus selesai!' : 'Fokus selesai!',
+        isLongBreak ? 'Waktunya istirahat panjang 15 menit' : 'Waktunya istirahat sejenak 5 menit',
+        false,
+        false
+      );
+    }
+  } else {
+    setPomoMode('focus', false);
+    if (completedNaturally) {
+      flashHappyEyes();
+      showResult('Istirahat selesai!', 'Siap lanjut sesi fokus berikutnya?', false, false);
+    }
+  }
+}
+
 function updateTimerUi() {
   const txt = formatTimer(timerRemainingSec);
+  const modeLabel = pomoMode === 'focus' ? 'Fokus' : (pomoMode === 'short' ? 'Istirahat' : 'Istirahat Panjang');
   timerDisplay.textContent = txt;
-  toolTimer.title = timerRunning ? `Timer berjalan (${txt})` : `Timer Fokus (${txt})`;
+  toolTimer.title = timerRunning ? `Pomodoro ${modeLabel} (${txt})` : `Pomodoro (${txt})`;
   btnTimerToggle.textContent = timerRunning ? 'Jeda' : 'Mulai';
+  const cyclePos = (pomoCompletedFocus % 4);
+  pomoSessionText.textContent = pomoMode === 'focus' ? `Sesi ${cyclePos + 1}/4` : modeLabel;
+  for (const btn of pomoModeButtons) {
+    btn.classList.toggle('active', btn.dataset.pomoMode === pomoMode);
+  }
+  pomoDots.forEach((dot, idx) => {
+    dot.classList.toggle('filled', idx < (pomoMode !== 'focus' && cyclePos === 0 ? 4 : cyclePos));
+  });
+  if (timerRunning && timerDurationSec > 0) {
+    const pct = Math.round(((timerDurationSec - timerRemainingSec) / timerDurationSec) * 100);
+    setEdgeRingProgress(pct);
+  }
 }
 
 function stopTimer() {
@@ -1401,6 +1557,10 @@ function stopTimer() {
   if (timerTickHandle) { clearInterval(timerTickHandle); timerTickHandle = null; }
   applyCompactFace();
   updateTimerUi();
+}
+
+for (const btn of pomoModeButtons) {
+  btn.addEventListener('click', () => setPomoMode(btn.dataset.pomoMode, true));
 }
 
 for (const btn of timerPresetButtons) {
@@ -1420,19 +1580,19 @@ btnTimerToggle.addEventListener('click', () => {
   timerTickHandle = setInterval(() => {
     timerRemainingSec -= 1;
     if (timerRemainingSec <= 0) {
-      stopTimer();
-      timerRemainingSec = timerDurationSec;
-      updateTimerUi();
-      showResult('Timer selesai!', 'Waktunya istirahat sejenak', false, false);
+      advancePomoPhase(true);
       return;
     }
     updateTimerUi();
   }, 1000);
 });
 
+btnTimerSkip.addEventListener('click', () => advancePomoPhase(false));
+
 btnTimerReset.addEventListener('click', () => {
   stopTimer();
   timerRemainingSec = timerDurationSec;
+  if (!isDownloadingActive) setEdgeRingProgress(0);
   updateTimerUi();
 });
 
@@ -1806,8 +1966,10 @@ window.fastsend.getState().then((state) => {
   clipboardItems = state.clipboardHistory || [];
   if (state.settings) settings = state.settings;
   if (typeof state.quickNote === 'string') noteTextarea.value = state.quickNote;
+  if (Array.isArray(state.todos)) todoItems = state.todos;
   renderSettingsUi();
   renderPeers();
   renderShelf();
+  renderTodos();
   setState('collapsed');
 });
