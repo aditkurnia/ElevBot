@@ -28,6 +28,7 @@ Aplikasi produktivitas & transfer file lokal berbasis protokol **LocalSend v2** 
 3. **Output root workspace**:
    - `ElevBot-<versi>-windows-x64.exe`
    - `FastSend-<versi>-android-debug.apk`
+   - **WAJIB hapus versi lama lokal**: setiap kali selesai build `ElevBot-<versi>-windows-x64.exe` baru, hapus semua file `ElevBot-*.exe` versi lama di root workspace (`E:\Project\project 6\`) dan di `fastsend-windows\dist\`.
 
 ## Aturan Preview Animasi / UI (WAJIB)
 
