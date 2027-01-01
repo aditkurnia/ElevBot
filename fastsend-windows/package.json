@@ -1,6 +1,6 @@
 {
   "name": "elevbot",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "ElevBot Dynamic Island Productivity Hub for Windows & Linux by Semesta Project (LocalSend v2 compatible)",
   "author": "Semesta Project <support@semestaproject.local>",
   "license": "Apache-2.0",
@@ -38,7 +38,7 @@
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "ElevBot-1.9.0-windows-x64.exe"
+      "artifactName": "ElevBot-1.10.0-windows-x64.exe"
     },
     "linux": {
       "icon": "build/icon.png",
@@ -62,7 +62,7 @@
       ]
     },
     "deb": {
-      "artifactName": "ElevBot-1.9.0-linux-amd64.deb",
+      "artifactName": "ElevBot-1.10.0-linux-amd64.deb",
       "depends": [
         "libgtk-3-0",
         "libnotify4",
@@ -81,7 +81,7 @@
       ]
     },
     "appImage": {
-      "artifactName": "ElevBot-1.9.0-linux-x86_64.AppImage"
+      "artifactName": "ElevBot-1.10.0-linux-x86_64.AppImage"
     }
   },
   "dependencies": {},

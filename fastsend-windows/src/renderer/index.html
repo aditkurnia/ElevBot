@@ -343,22 +343,52 @@
         </div>
       </div>
 
-      <!-- TO-DO LIST & QUICK NOTE -->
+      <!-- TO-DO LIST & QUICK NOTE & RESOLUSI 2027 -->
       <div class="view view-notes" id="viewNotes" aria-hidden="true">
         <header class="island-header">
-          <div class="segmented" role="tablist" aria-label="Tugas dan Catatan">
-            <button type="button" class="seg-btn active" id="tabTodo" role="tab" aria-selected="true">To-Do</button>
+          <div class="segmented" role="tablist" aria-label="Resolusi, Tugas dan Catatan">
+            <button type="button" class="seg-btn active" id="tabResolusi" role="tab" aria-selected="true">Resolusi</button>
+            <button type="button" class="seg-btn" id="tabTodo" role="tab" aria-selected="false">To-Do</button>
             <button type="button" class="seg-btn" id="tabNote" role="tab" aria-selected="false">Catatan</button>
           </div>
           <div class="header-actions">
-            <button type="button" class="mini-btn" id="btnTodoClearDone" title="Hapus tugas yang selesai">Bersihkan</button>
+            <button type="button" class="mini-btn" id="btnResHoliday" title="Mode Libur Nasional">Libur</button>
+            <button type="button" class="mini-btn" id="btnResSync" title="Sinkronkan ke GitHub / Website">Sync</button>
+            <button type="button" class="mini-btn" id="btnResWeb" title="Buka aditkurnia.my.id/resolusi2027.html">Web</button>
+            <button type="button" class="mini-btn" id="btnTodoClearDone" title="Hapus tugas yang selesai" hidden>Bersihkan</button>
             <button type="button" class="mini-btn" id="btnNoteCopy" hidden>Salin</button>
             <button type="button" class="mini-btn" id="btnNoteClear" hidden>Hapus</button>
             <button type="button" class="text-btn" id="btnCloseNotes">Kembali</button>
           </div>
         </header>
 
-        <div class="todo-pane" id="todoPane">
+        <div class="resolusi-pane" id="resolusiPane">
+          <div class="res-summary-bar">
+            <div class="res-donut-wrap" aria-label="Statistik lingkaran hijau dan merah hari ini">
+              <svg class="res-donut-svg" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="7" />
+                <circle id="resDonutGreen" cx="32" cy="32" r="24" fill="none" stroke="#22c55e" stroke-width="7" stroke-dasharray="0 150.8" stroke-dashoffset="0" />
+                <circle id="resDonutRed" cx="32" cy="32" r="24" fill="none" stroke="#ef4444" stroke-width="7" stroke-dasharray="0 150.8" stroke-dashoffset="0" />
+              </svg>
+              <span class="res-donut-pct" id="resDonutPct">0%</span>
+            </div>
+            <div class="res-summary-copy">
+              <div class="res-date-row">
+                <strong id="resDateTitle">Hari Ini</strong>
+                <span class="res-holiday-chip" id="resHolidayChip" hidden>Libur</span>
+              </div>
+              <div class="res-counts-row">
+                <span class="res-count-green"><i class="res-dot green"></i><b id="resCountOk">0</b></span>
+                <span class="res-count-red"><i class="res-dot red"></i><b id="resCountFail">0</b></span>
+                <span class="res-count-muted"><i class="res-dot muted"></i><b id="resCountPend">11</b></span>
+                <span class="res-sync-text" id="resSyncStatus">Siap</span>
+              </div>
+            </div>
+          </div>
+          <div class="res-list" id="resList"></div>
+        </div>
+
+        <div class="todo-pane" id="todoPane" hidden>
           <form class="todo-input-row" id="todoForm">
             <input type="text" id="todoInput" class="alias-input" placeholder="Tambah tugas baru lalu tekan Enter..." maxlength="100" />
             <button type="submit" class="mini-btn accent" id="btnTodoAdd">Tambah</button>
@@ -548,7 +578,7 @@
           </div>
 
           <div class="setting-row credit-row">
-            <span class="credit-text">ElevBot v1.9.0 &middot; Semesta Project</span>
+            <span class="credit-text">ElevBot v1.10.0 &middot; Semesta Project</span>
           </div>
         </div>
       </div>

@@ -8,6 +8,9 @@ contextBridge.exposeInMainWorld('fastsend', {
   saveShelf: (items) => ipcRenderer.invoke('fastsend:save-shelf', items),
   saveQuickNote: (text) => ipcRenderer.invoke('fastsend:save-note', text),
   saveTodos: (items) => ipcRenderer.invoke('fastsend:save-todos', items),
+  saveResolusi: (data) => ipcRenderer.invoke('fastsend:save-resolusi', data),
+  syncResolusi: () => ipcRenderer.invoke('fastsend:sync-resolusi'),
+  openResolusiWeb: () => ipcRenderer.invoke('fastsend:open-resolusi-web'),
   trustPeer: (fingerprint, alias) => ipcRenderer.invoke('fastsend:trust-peer', { fingerprint, alias }),
   untrustPeer: (fingerprint) => ipcRenderer.invoke('fastsend:untrust-peer', fingerprint),
   readClipboardText: () => ipcRenderer.invoke('fastsend:read-clipboard'),
@@ -59,7 +62,8 @@ contextBridge.exposeInMainWorld('fastsend', {
       'trigger-greeting',
       'update-status',
       'update-progress',
-      'trusted-peers-updated'
+      'trusted-peers-updated',
+      'resolusi-updated'
     ];
     if (!allowed.includes(channel)) return () => {};
     const listener = (_, payload) => handler(payload);

@@ -221,6 +221,126 @@ function saveTodos(items) {
   } catch (_) {}
 }
 
+// =========================================================================
+// RESOLUSI 2027 SYNC (Local JSON + Secret GitHub Gist)
+// =========================================================================
+const RESOLUSI_GIST_ID = '69a6913e0fb5c1d9732fa26c55ff7b8d';
+const RESOLUSI_RAW_URL = `https://gist.githubusercontent.com/aditkurnia/${RESOLUSI_GIST_ID}/raw/resolusi2027.json`;
+const RESOLUSI_WEB_URL = 'https://aditkurnia.my.id/resolusi2027.html';
+
+function getResolusiPath() {
+  return path.join(app.getPath('userData'), 'resolusi2027.json');
+}
+
+function loadResolusiData() {
+  try {
+    const raw = fs.readFileSync(getResolusiPath(), 'utf8');
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveResolusiLocal(data) {
+  try {
+    fs.mkdirSync(path.dirname(getResolusiPath()), { recursive: true });
+    fs.writeFileSync(getResolusiPath(), JSON.stringify(data && typeof data === 'object' ? data : {}, null, 2), 'utf8');
+  } catch (_) {}
+}
+
+function mergeResolusiData(base, incoming) {
+  const out = JSON.parse(JSON.stringify(base && typeof base === 'object' ? base : {}));
+  if (!incoming || typeof incoming !== 'object') return out;
+  for (const key of Object.keys(incoming)) {
+    const inc = incoming[key];
+    if (!inc || typeof inc !== 'object') continue;
+    const cur = out[key] && typeof out[key] === 'object' ? out[key] : { statuses: {}, customTasks: [], isDemo: false, holidayOverride: null };
+    const mergedStatuses = { ...(cur.statuses || {}) };
+    if (inc.statuses && typeof inc.statuses === 'object') {
+      for (const taskId of Object.keys(inc.statuses)) {
+        const curVal = mergedStatuses[taskId];
+        const incVal = inc.statuses[taskId];
+        // Permanent lock: never revert success/fail back to pending
+        if ((curVal === 'success' || curVal === 'fail')) continue;
+        if (incVal === 'success' || incVal === 'fail') {
+          mergedStatuses[taskId] = incVal;
+        }
+      }
+    }
+    const mergedCustomMap = new Map();
+    for (const ct of (Array.isArray(cur.customTasks) ? cur.customTasks : [])) {
+      if (ct && ct.id) mergedCustomMap.set(ct.id, { ...ct });
+    }
+    for (const ct of (Array.isArray(inc.customTasks) ? inc.customTasks : [])) {
+      if (!ct || !ct.id) continue;
+      const existing = mergedCustomMap.get(ct.id);
+      if (!existing) {
+        mergedCustomMap.set(ct.id, { ...ct });
+      } else if (existing.status !== 'success' && existing.status !== 'fail' && (ct.status === 'success' || ct.status === 'fail')) {
+        existing.status = ct.status;
+      }
+    }
+    out[key] = {
+      statuses: mergedStatuses,
+      customTasks: Array.from(mergedCustomMap.values()),
+      isDemo: Boolean(cur.isDemo && inc.isDemo),
+      holidayOverride: typeof inc.holidayOverride === 'boolean' ? inc.holidayOverride : (typeof cur.holidayOverride === 'boolean' ? cur.holidayOverride : null)
+    };
+  }
+  return out;
+}
+
+function pullResolusiFromGist() {
+  return new Promise((resolve, reject) => {
+    const https = require('https');
+    const url = `${RESOLUSI_RAW_URL}?t=${Date.now()}`;
+    const req = https.get(url, { timeout: 8000, headers: { 'Cache-Control': 'no-cache' } }, (res) => {
+      let body = '';
+      res.on('data', (chunk) => { body += chunk; });
+      res.on('end', () => {
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          return reject(new Error(`HTTP ${res.statusCode}`));
+        }
+        try {
+          const parsed = JSON.parse(body || '{}');
+          resolve(parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {});
+        } catch (err) {
+          reject(err);
+        }
+      });
+    });
+    req.on('error', reject);
+    req.on('timeout', () => { req.destroy(new Error('Timeout')); });
+  });
+}
+
+function pushResolusiToGist(data) {
+  return new Promise((resolve) => {
+    const payload = JSON.stringify({
+      files: {
+        'resolusi2027.json': {
+          content: JSON.stringify(data, null, 2)
+        }
+      }
+    });
+    const ghBin = process.platform === 'win32' ? 'gh.exe' : 'gh';
+    const child = spawn(ghBin, ['api', '-X', 'PATCH', `gists/${RESOLUSI_GIST_ID}`, '--input', '-'], {
+      stdio: ['pipe', 'ignore', 'pipe'],
+      windowsHide: true
+    });
+    let stderr = '';
+    child.stderr.on('data', (c) => { stderr += c.toString(); });
+    child.on('error', (err) => resolve({ ok: false, error: err.message }));
+    child.on('close', (code) => {
+      if (code === 0) resolve({ ok: true });
+      else resolve({ ok: false, error: stderr.trim() || `gh exit ${code}` });
+    });
+    child.stdin.write(payload);
+    child.stdin.end();
+  });
+}
+
 function getTrustedPeersPath() {
   return path.join(app.getPath('userData'), 'trusted-peers.json');
 }
@@ -735,6 +855,7 @@ function registerIpc() {
     clipboardHistory,
     quickNote: loadQuickNote(),
     todos: loadTodos(),
+    resolusiData: loadResolusiData(),
     trustedPeers: loadTrustedPeers(),
     capabilities: await getToolCapabilities()
   }));
@@ -1076,6 +1197,38 @@ function registerIpc() {
 
   ipcMain.handle('fastsend:open-repo', async () => {
     await shell.openExternal(`https://github.com/${GITHUB_REPO}`);
+    return { ok: true };
+  });
+
+  ipcMain.handle('fastsend:save-resolusi', async (_, data) => {
+    const merged = mergeResolusiData(loadResolusiData(), data);
+    saveResolusiLocal(merged);
+    const pushRes = await pushResolusiToGist(merged);
+    forwardEvent('resolusi-updated', merged);
+    return { ok: true, synced: pushRes.ok, syncError: pushRes.error || '', data: merged };
+  });
+
+  ipcMain.handle('fastsend:sync-resolusi', async () => {
+    const local = loadResolusiData();
+    try {
+      const remote = await pullResolusiFromGist();
+      const merged = mergeResolusiData(remote, local);
+      saveResolusiLocal(merged);
+      const localChangedRemote = JSON.stringify(merged) !== JSON.stringify(remote);
+      let synced = true;
+      if (localChangedRemote) {
+        const pushRes = await pushResolusiToGist(merged);
+        synced = pushRes.ok;
+      }
+      forwardEvent('resolusi-updated', merged);
+      return { ok: true, synced, data: merged };
+    } catch (err) {
+      return { ok: false, error: err.message, data: local };
+    }
+  });
+
+  ipcMain.handle('fastsend:open-resolusi-web', async () => {
+    await shell.openExternal(RESOLUSI_WEB_URL);
     return { ok: true };
   });
 }

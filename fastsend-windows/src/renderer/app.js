@@ -93,10 +93,25 @@ const dlStatusText = document.getElementById('dlStatusText');
 const btnInstallYtDlp = document.getElementById('btnInstallYtDlp');
 const btnDlOpen = document.getElementById('btnDlOpen');
 
-// To-Do & Notes
+// To-Do & Notes & Resolusi 2027
 const btnCloseNotes = document.getElementById('btnCloseNotes');
+const tabResolusi = document.getElementById('tabResolusi');
 const tabTodo = document.getElementById('tabTodo');
 const tabNote = document.getElementById('tabNote');
+const resolusiPane = document.getElementById('resolusiPane');
+const btnResHoliday = document.getElementById('btnResHoliday');
+const btnResSync = document.getElementById('btnResSync');
+const btnResWeb = document.getElementById('btnResWeb');
+const resDonutGreen = document.getElementById('resDonutGreen');
+const resDonutRed = document.getElementById('resDonutRed');
+const resDonutPct = document.getElementById('resDonutPct');
+const resDateTitle = document.getElementById('resDateTitle');
+const resHolidayChip = document.getElementById('resHolidayChip');
+const resCountOk = document.getElementById('resCountOk');
+const resCountFail = document.getElementById('resCountFail');
+const resCountPend = document.getElementById('resCountPend');
+const resSyncStatus = document.getElementById('resSyncStatus');
+const resList = document.getElementById('resList');
 const todoPane = document.getElementById('todoPane');
 const todoForm = document.getElementById('todoForm');
 const todoInput = document.getElementById('todoInput');
@@ -245,9 +260,10 @@ let recordSeconds = 0;
 let recordTickTimer = null;
 let noteSaveTimer = null;
 
-// To-Do & Pomodoro state
+// To-Do & Pomodoro & Resolusi 2027 state
 let todoItems = [];
-let activeNotesTab = 'todo';
+let resolusiData = {};
+let activeNotesTab = 'resolusi';
 const POMO_DURATIONS = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
 let pomoMode = 'focus';
 let pomoCompletedFocus = 0;
@@ -1032,7 +1048,7 @@ toolConvert.addEventListener('click', () => setState('converter'));
 toolShelf.addEventListener('click', () => { renderShelf(); setState('shelf'); });
 toolSend.addEventListener('click', () => setState('drop'));
 toolClipboard.addEventListener('click', () => { renderClipboardHistory(); setState('clipboard'); });
-toolNotes.addEventListener('click', () => { renderTodos(); setNotesTab(activeNotesTab); setState('notes'); });
+toolNotes.addEventListener('click', () => { renderTodos(); renderResolusi(); setNotesTab(activeNotesTab); setState('notes'); });
 toolTimer.addEventListener('click', () => setState('timer'));
 toolCapture.addEventListener('click', () => { captureStatusBar.hidden = true; setState('capture'); });
 
@@ -1395,20 +1411,258 @@ btnInstallYtDlp.addEventListener('click', async () => {
 
 btnDlOpen.addEventListener('click', () => window.fastsend.showInFolder(lastDlOutput));
 
-// To-Do List & Quick Notes actions
+// To-Do List, Quick Notes & Resolusi 2027 actions
+const RES_HOLIDAYS_2027 = {
+  '2027-01-01': 'Tahun Baru 2027',
+  '2027-01-05': 'Isra Mikraj',
+  '2027-02-05': 'Cuti Imlek',
+  '2027-02-06': 'Imlek 2578',
+  '2027-03-08': 'Nyepi',
+  '2027-03-09': 'Cuti Idulfitri',
+  '2027-03-10': 'Idulfitri 1448H',
+  '2027-03-11': 'Idulfitri 1448H',
+  '2027-03-12': 'Cuti Idulfitri',
+  '2027-03-15': 'Cuti Idulfitri',
+  '2027-03-25': 'Cuti Wafat Yesus',
+  '2027-03-26': 'Wafat Yesus Kristus',
+  '2027-03-28': 'Paskah',
+  '2027-05-01': 'Hari Buruh',
+  '2027-05-06': 'Kenaikan Yesus',
+  '2027-05-17': 'Iduladha 1448H',
+  '2027-05-18': 'Cuti Iduladha',
+  '2027-05-19': 'Cuti Waisak',
+  '2027-05-20': 'Waisak 2571 BE',
+  '2027-06-01': 'Hari Lahir Pancasila',
+  '2027-06-06': 'Tahun Baru Islam',
+  '2027-08-15': 'Maulid Nabi',
+  '2027-08-17': 'Hari Kemerdekaan RI',
+  '2027-12-24': 'Cuti Natal',
+  '2027-12-25': 'Natal',
+  '2027-12-26': 'Isra Mikraj'
+};
+
+function resTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getResDayRecord(dateKey) {
+  const rec = resolusiData[dateKey];
+  if (!rec || typeof rec !== 'object') return { statuses: {}, customTasks: [], isDemo: false, holidayOverride: null };
+  return {
+    statuses: rec.statuses && typeof rec.statuses === 'object' ? { ...rec.statuses } : {},
+    customTasks: Array.isArray(rec.customTasks) ? rec.customTasks.slice() : [],
+    isDemo: Boolean(rec.isDemo),
+    holidayOverride: typeof rec.holidayOverride === 'boolean' ? rec.holidayOverride : null
+  };
+}
+
+function getResHolidayInfo(dateKey, record) {
+  const officialName = RES_HOLIDAYS_2027[dateKey] || '';
+  const override = record && typeof record.holidayOverride === 'boolean' ? record.holidayOverride : null;
+  const isHoliday = override !== null ? override : Boolean(officialName);
+  return { isHoliday, officialName, override };
+}
+
+function getResCoreTasks(dayIndex, isHoliday) {
+  let nightDesc = 'Sab/Min: Proyek Besar & MTK/Gambar';
+  if (isHoliday) nightDesc = 'Libur: Proyek Besar & MTK/Gambar';
+  else if (dayIndex === 1 || dayIndex === 3 || dayIndex === 5) nightDesc = 'Sen/Rab/Jum: Ngoding & Game Dev';
+  else if (dayIndex === 2 || dayIndex === 4) nightDesc = 'Sel/Kam: Cybersecurity & Magang';
+
+  return [
+    { id: 't1', time: '05.00 – 05.30', title: 'Bangun, Ibadah Subuh & Air Putih', unlockMin: 5 * 60 + 30, unlockLabel: '05.30' },
+    { id: 't2', time: '05.30 – 06.15', title: 'Belajar MTK & tanpa sarapan', unlockMin: 6 * 60 + 15, unlockLabel: '06.15' },
+    { id: 't3', time: '12.00 – 13.00', title: 'Ibadah Dzuhur & Makan Pertama', unlockMin: 13 * 60, unlockLabel: '13.00' },
+    { id: 't4', time: '15.00 – 15.45', title: isHoliday ? 'Ibadah Ashar & istirahat tanpa HP' : 'Pulang sekolah, Ashar & tanpa HP', unlockMin: 15 * 60 + 45, unlockLabel: '15.45' },
+    { id: 't5', time: '15.45 – 16.30', title: 'Olahraga di kamar 30–45 menit', unlockMin: 16 * 60 + 30, unlockLabel: '16.30' },
+    { id: 't6', time: '16.30 – 17.30', title: 'Makan Kedua (porsi terkontrol)', unlockMin: 17 * 60 + 30, unlockLabel: '17.30' },
+    { id: 't7', time: '17.30 – 19.15', title: 'Maghrib, Isya & bantu orang tua', unlockMin: 19 * 60 + 15, unlockLabel: '19.15' },
+    { id: 't8', time: '19.15 – 20.00', title: nightDesc, unlockMin: 20 * 60, unlockLabel: '20.00' },
+    { id: 't9', time: '20.00 – 20.45', title: 'Belajar Gambar (30–45 menit)', unlockMin: 20 * 60 + 45, unlockLabel: '20.45' },
+    { id: 't10', time: '20.45 – 21.30', title: 'Sikat gigi, HP jauh, Baca Buku', unlockMin: 21 * 60 + 30, unlockLabel: '21.30' },
+    { id: 't11', time: '21.30 – 22.00', title: 'Stop PMO & Stop Doom Scrolling', unlockMin: 22 * 60, unlockLabel: '22.00' }
+  ];
+}
+
+function setResSyncBadge(text, color) {
+  if (!resSyncStatus) return;
+  resSyncStatus.textContent = text;
+  resSyncStatus.style.color = color || '#94a3b8';
+}
+
+async function saveResolusiAndSync(dateKey, record) {
+  resolusiData[dateKey] = record;
+  renderResolusi();
+  setResSyncBadge('Sync...', '#38bdf8');
+  try {
+    const res = await window.fastsend.saveResolusi(resolusiData);
+    if (res && res.data) resolusiData = res.data;
+    if (res && res.synced) setResSyncBadge('Tersinkron', '#4ade80');
+    else setResSyncBadge('Lokal', '#fbbf24');
+    renderResolusi();
+  } catch (_) {
+    setResSyncBadge('Lokal', '#fbbf24');
+  }
+}
+
+function renderResolusi() {
+  if (!resList) return;
+  const dateKey = resTodayKey();
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const record = getResDayRecord(dateKey);
+  const holidayInfo = getResHolidayInfo(dateKey, record);
+  const tasks = getResCoreTasks(now.getDay(), holidayInfo.isHoliday);
+
+  const dateLabel = new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }).format(now);
+  resDateTitle.textContent = `Hari Ini · ${dateLabel}`;
+
+  if (holidayInfo.isHoliday) {
+    resHolidayChip.hidden = false;
+    resHolidayChip.textContent = holidayInfo.officialName || 'Libur';
+    btnResHoliday.classList.add('holiday-active');
+    btnResHoliday.textContent = 'Libur ✓';
+  } else {
+    resHolidayChip.hidden = true;
+    btnResHoliday.classList.remove('holiday-active');
+    btnResHoliday.textContent = 'Libur';
+  }
+
+  let ok = 0;
+  let fail = 0;
+  for (const t of tasks) {
+    const st = record.statuses[t.id];
+    if (st === 'success') ok++;
+    else if (st === 'fail') fail++;
+  }
+  const total = tasks.length;
+  const pend = total - ok - fail;
+  const pct = total === 0 ? 0 : Math.round((ok / total) * 100);
+
+  resCountOk.textContent = String(ok);
+  resCountFail.textContent = String(fail);
+  resCountPend.textContent = String(pend);
+  resDonutPct.textContent = `${pct}%`;
+
+  const C = 2 * Math.PI * 24;
+  const greenLen = (ok / total) * C;
+  const redLen = (fail / total) * C;
+  resDonutGreen.setAttribute('stroke-dasharray', `${greenLen.toFixed(2)} ${C.toFixed(2)}`);
+  resDonutGreen.setAttribute('stroke-dashoffset', '0');
+  resDonutRed.setAttribute('stroke-dasharray', `${redLen.toFixed(2)} ${C.toFixed(2)}`);
+  resDonutRed.setAttribute('stroke-dashoffset', `${(-greenLen).toFixed(2)}`);
+
+  const lockSvg = '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>';
+  const checkSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+  const xSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+
+  resList.innerHTML = '';
+  for (const task of tasks) {
+    const st = record.statuses[task.id] || 'pending';
+    const isDecided = st === 'success' || st === 'fail';
+    const isTimeLocked = !isDecided && nowMin < task.unlockMin;
+
+    const row = document.createElement('div');
+    row.className = `res-item${st === 'success' ? ' is-success' : st === 'fail' ? ' is-fail' : isTimeLocked ? ' is-locked-time' : ''}`;
+
+    const badgeHtml = isDecided
+      ? `<span class="res-tag-lock ${st === 'success' ? 'done-ok' : 'done-fail'}">${lockSvg} Terkunci</span>`
+      : isTimeLocked
+      ? `<span class="res-tag-lock">Buka ${task.unlockLabel}</span>`
+      : '';
+
+    const meta = document.createElement('div');
+    meta.className = 'res-meta';
+    meta.innerHTML = `<div class="res-top"><span>${task.time}</span>${badgeHtml}</div><div class="res-title" title="${escapeHtml(task.title)}">${escapeHtml(task.title)}</div>`;
+
+    const actions = document.createElement('div');
+    actions.className = 'res-actions';
+
+    const btnOk = document.createElement('button');
+    btnOk.type = 'button';
+    btnOk.className = `res-circle-btn ok${st === 'success' ? ' active-ok' : ''}`;
+    btnOk.disabled = isDecided || isTimeLocked;
+    btnOk.title = isDecided ? 'Sudah terkunci' : isTimeLocked ? `Buka pukul ${task.unlockLabel}` : 'Tandai Berhasil';
+    btnOk.innerHTML = checkSvg;
+    btnOk.addEventListener('click', () => {
+      if (isDecided || isTimeLocked) return;
+      const next = getResDayRecord(dateKey);
+      if (next.statuses[task.id] === 'success' || next.statuses[task.id] === 'fail') return;
+      next.statuses[task.id] = 'success';
+      next.isDemo = false;
+      saveResolusiAndSync(dateKey, next);
+    });
+
+    const btnNo = document.createElement('button');
+    btnNo.type = 'button';
+    btnNo.className = `res-circle-btn fail${st === 'fail' ? ' active-fail' : ''}`;
+    btnNo.disabled = isDecided || isTimeLocked;
+    btnNo.title = isDecided ? 'Sudah terkunci' : isTimeLocked ? `Buka pukul ${task.unlockLabel}` : 'Tandai Gagal';
+    btnNo.innerHTML = xSvg;
+    btnNo.addEventListener('click', () => {
+      if (isDecided || isTimeLocked) return;
+      const next = getResDayRecord(dateKey);
+      if (next.statuses[task.id] === 'success' || next.statuses[task.id] === 'fail') return;
+      next.statuses[task.id] = 'fail';
+      next.isDemo = false;
+      saveResolusiAndSync(dateKey, next);
+    });
+
+    actions.appendChild(btnOk);
+    actions.appendChild(btnNo);
+    row.appendChild(meta);
+    row.appendChild(actions);
+    resList.appendChild(row);
+  }
+}
+
 function setNotesTab(tab) {
-  activeNotesTab = tab === 'note' ? 'note' : 'todo';
+  activeNotesTab = tab === 'note' ? 'note' : tab === 'todo' ? 'todo' : 'resolusi';
+  const isRes = activeNotesTab === 'resolusi';
   const isTodo = activeNotesTab === 'todo';
+  const isNote = activeNotesTab === 'note';
+
+  tabResolusi.classList.toggle('active', isRes);
+  tabResolusi.setAttribute('aria-selected', isRes ? 'true' : 'false');
   tabTodo.classList.toggle('active', isTodo);
   tabTodo.setAttribute('aria-selected', isTodo ? 'true' : 'false');
-  tabNote.classList.toggle('active', !isTodo);
-  tabNote.setAttribute('aria-selected', !isTodo ? 'true' : 'false');
+  tabNote.classList.toggle('active', isNote);
+  tabNote.setAttribute('aria-selected', isNote ? 'true' : 'false');
+
+  resolusiPane.hidden = !isRes;
+  btnResHoliday.hidden = !isRes;
+  btnResSync.hidden = !isRes;
+  btnResWeb.hidden = !isRes;
+
   todoPane.hidden = !isTodo;
   btnTodoClearDone.hidden = !isTodo;
-  noteTextarea.hidden = isTodo;
-  btnNoteCopy.hidden = isTodo;
-  btnNoteClear.hidden = isTodo;
+
+  noteTextarea.hidden = !isNote;
+  btnNoteCopy.hidden = !isNote;
+  btnNoteClear.hidden = !isNote;
 }
+
+tabResolusi.addEventListener('click', () => { renderResolusi(); setNotesTab('resolusi'); });
+btnResHoliday.addEventListener('click', () => {
+  const dateKey = resTodayKey();
+  const next = getResDayRecord(dateKey);
+  const current = getResHolidayInfo(dateKey, next);
+  const nextVal = !current.isHoliday;
+  next.holidayOverride = nextVal === Boolean(current.officialName) ? null : nextVal;
+  saveResolusiAndSync(dateKey, next);
+});
+btnResSync.addEventListener('click', async () => {
+  setResSyncBadge('Sync...', '#38bdf8');
+  const res = await window.fastsend.syncResolusi();
+  if (res && res.data) resolusiData = res.data;
+  if (res && res.ok) setResSyncBadge('Tersinkron', '#4ade80');
+  else setResSyncBadge('Offline', '#f87171');
+  renderResolusi();
+});
+btnResWeb.addEventListener('click', () => {
+  window.fastsend.openResolusiWeb();
+});
 
 function persistTodos() {
   window.fastsend.saveTodos(todoItems);
@@ -1906,6 +2160,12 @@ window.fastsend.onEvent('trusted-peers-updated', (list) => {
   trustedPeers = Array.isArray(list) ? list : [];
   renderTrustedPeers();
 });
+window.fastsend.onEvent('resolusi-updated', (data) => {
+  if (data && typeof data === 'object') {
+    resolusiData = data;
+    renderResolusi();
+  }
+});
 window.fastsend.onEvent('incoming-cancelled', () => {
   currentIncomingRequestId = null;
   if (uiState === 'incoming' || uiState === 'progress') showResult('Transfer dibatalkan', 'Pengirim membatalkan permintaan', true, false);
@@ -2023,11 +2283,28 @@ window.fastsend.getState().then((state) => {
   if (state.settings) settings = state.settings;
   if (typeof state.quickNote === 'string') noteTextarea.value = state.quickNote;
   if (Array.isArray(state.todos)) todoItems = state.todos;
+  if (state.resolusiData && typeof state.resolusiData === 'object') resolusiData = state.resolusiData;
   if (Array.isArray(state.trustedPeers)) trustedPeers = state.trustedPeers;
   renderSettingsUi();
   renderPeers();
   renderShelf();
   renderTodos();
+  renderResolusi();
   renderTrustedPeers();
   setState('collapsed');
+
+  // Background pull from secret Gist on startup
+  window.fastsend.syncResolusi().then((res) => {
+    if (res && res.data) {
+      resolusiData = res.data;
+      renderResolusi();
+      if (res.ok) setResSyncBadge('Tersinkron', '#4ade80');
+    }
+  }).catch(() => {});
+
+  setInterval(() => {
+    if (uiState === 'notes' && activeNotesTab === 'resolusi') {
+      renderResolusi();
+    }
+  }, 60000);
 });
