@@ -234,7 +234,7 @@ function getResolusiPath() {
 
 function loadResolusiData() {
   try {
-    const raw = fs.readFileSync(getResolusiPath(), 'utf8');
+    const raw = fs.readFileSync(getResolusiPath(), 'utf8').replace(/^\uFEFF/, '').trim() || '{}';
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   } catch (_) {
@@ -303,7 +303,8 @@ function pullResolusiFromGist() {
           return reject(new Error(`HTTP ${res.statusCode}`));
         }
         try {
-          const parsed = JSON.parse(body || '{}');
+          const cleanBody = String(body || '{}').replace(/^\uFEFF/, '').trim() || '{}';
+          const parsed = JSON.parse(cleanBody);
           resolve(parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {});
         } catch (err) {
           reject(err);

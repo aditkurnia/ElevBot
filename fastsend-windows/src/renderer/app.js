@@ -1485,10 +1485,11 @@ function getResCoreTasks(dayIndex, isHoliday) {
   ];
 }
 
-function setResSyncBadge(text, color) {
+function setResSyncBadge(text, color, title) {
   if (!resSyncStatus) return;
   resSyncStatus.textContent = text;
   resSyncStatus.style.color = color || '#94a3b8';
+  resSyncStatus.title = title || '';
 }
 
 async function saveResolusiAndSync(dateKey, record) {
@@ -1499,10 +1500,10 @@ async function saveResolusiAndSync(dateKey, record) {
     const res = await window.fastsend.saveResolusi(resolusiData);
     if (res && res.data) resolusiData = res.data;
     if (res && res.synced) setResSyncBadge('Tersinkron', '#4ade80');
-    else setResSyncBadge('Lokal', '#fbbf24');
+    else setResSyncBadge('Lokal', '#fbbf24', res && res.syncError ? res.syncError : 'Belum tersinkron ke Gist');
     renderResolusi();
-  } catch (_) {
-    setResSyncBadge('Lokal', '#fbbf24');
+  } catch (err) {
+    setResSyncBadge('Lokal', '#fbbf24', err && err.message ? err.message : '');
   }
 }
 
@@ -1657,7 +1658,7 @@ btnResSync.addEventListener('click', async () => {
   const res = await window.fastsend.syncResolusi();
   if (res && res.data) resolusiData = res.data;
   if (res && res.ok) setResSyncBadge('Tersinkron', '#4ade80');
-  else setResSyncBadge('Offline', '#f87171');
+  else setResSyncBadge('Offline', '#f87171', res && res.error ? res.error : 'Gagal terhubung ke Gist');
   renderResolusi();
 });
 btnResWeb.addEventListener('click', () => {
